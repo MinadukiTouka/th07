@@ -4,6 +4,7 @@
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_timer.h>
+#include <SDL3_image/SDL_image.h>
 #include <chrono>
 #include <cstdio>
 
@@ -456,6 +457,73 @@ i32 Supervisor::CheckVSync()
 
         g_Supervisor.gfxDevice->BeginFrame();
         g_AnmManager->CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
+
+        static SDL_Surface *helpSurf = nullptr;
+        static GfxTextureHandle helpTex = 0;
+        static i32 helpW = 0, helpH = 0;
+        static bool helpTried = false;
+        if (!helpTried)
+        {
+            helpTried = true;
+            std::string helpPath = FileSystem::GetBasePath("help.png");
+            SDL_IOStream *io = SDL_IOFromFile(helpPath.c_str(), "rb");
+            if (io)
+            {
+                helpSurf = IMG_Load_IO(io, 1);
+                if (helpSurf)
+                {
+                    SDL_Surface *conv = SDL_ConvertSurface(helpSurf, SDL_PIXELFORMAT_RGBA32);
+                    if (conv)
+                    {
+                        SDL_DestroySurface(helpSurf);
+                        helpSurf = conv;
+                    }
+                    helpW = helpSurf->w;
+                    helpH = helpSurf->h;
+                    helpTex = g_Supervisor.gfxDevice->CreateTexture();
+                    g_Supervisor.gfxDevice->BindTexture(helpTex);
+                    g_Supervisor.gfxDevice->SetTextureImage(helpW, helpH, PIXEL_RGBA,
+                                                            PIXEL_UNSIGNED_BYTE,
+                                                            helpSurf->pixels);
+                }
+                else
+                {
+                    g_GameErrorContext.Log("help.png load failed: %s\n", SDL_GetError());
+                }
+            }
+            else
+            {
+                g_GameErrorContext.Log("help.png open failed: %s\n", SDL_GetError());
+            }
+        }
+
+        if (helpTex != 0)
+        {
+            g_Supervisor.gfxDevice->BindTexture(helpTex);
+            VertexTex1DiffuseXyzrhw v[4];
+            f32 x = (640.0f - (f32)helpW) * 0.5f;
+            f32 y = (480.0f - (f32)helpH) * 0.5f;
+            v[0].pos = ZunVec3(x, y, 0.0f);
+            v[1].pos = ZunVec3(x + helpW, y, 0.0f);
+            v[2].pos = ZunVec3(x, y + helpH, 0.0f);
+            v[3].pos = ZunVec3(x + helpW, y + helpH, 0.0f);
+            v[0].w = v[1].w = v[2].w = v[3].w = 1.0f;
+            v[0].textureUV = {0.0f, 0.0f};
+            v[1].textureUV = {1.0f, 0.0f};
+            v[2].textureUV = {0.0f, 1.0f};
+            v[3].textureUV = {1.0f, 1.0f};
+            v[0].diffuse.color = v[1].diffuse.color = v[2].diffuse.color = v[3].diffuse.color =
+                0xFFFFFFFF;
+            g_Supervisor.gfxDevice->SetDepthMask(false);
+            g_Supervisor.gfxDevice->SetBlendMode(BLEND_ALPHA, BLEND_NONE);
+            g_Supervisor.gfxDevice->SetColorOp(COMPONENT_RGB, COLOR_OP_MODULATE);
+            g_Supervisor.gfxDevice->SetColorOp(COMPONENT_ALPHA, COLOR_OP_MODULATE);
+            g_Supervisor.gfxDevice->Disable(CAPS_ALPHA_TEST);
+            g_Supervisor.gfxDevice->DrawPrimitiveUP(PRIM_TRIANGLE_STRIP, 2, v,
+                                                    sizeof(VertexTex1DiffuseXyzrhw));
+            g_Supervisor.gfxDevice->Enable(CAPS_ALPHA_TEST);
+        }
+
         g_Supervisor.gfxDevice->EndFrame();
         g_Supervisor.gfxDevice->SwapBuffers();
         SDL_Delay(16);
