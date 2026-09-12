@@ -1,5 +1,37 @@
 # th07
 
+> **Touhou 7 (Perfect Cherry Blossom) SDL3 Android Port**
+>
+> This is an unofficial, non-profit technical research project. It is not affiliated with Team Shanghai Alice or ZUN in any way.
+>
+> Touhou 7 ~ Perfect Cherry Blossom is © Team Shanghai Alice / ZUN. This project claims no rights over the original game data. Users must legally own the original game and may use this project only for personal, non-commercial purposes. Do not upload, host, share, or distribute the original game data in any form.
+
+> **东方妖妖梦 SDL3 安卓移植**
+>
+> 本项目为非官方、非盈利的技术研究项目，与上海爱丽丝幻乐团及 ZUN 无任何关联。
+>
+> 《东方妖妖梦 ～ Perfect Cherry Blossom.》的著作权归上海爱丽丝幻乐团及 ZUN 所有。本项目不声称对原作游戏数据拥有任何权利，使用者必须合法持有原作游戏，并仅可在个人、非商业环境中使用本项目；不得利用本项目在互联网上上传、托管、共享或以任何形式分发原版游戏数据。
+
+> **東方妖々夢 SDL3 Android 移植**
+>
+> 本プロジェクトは非公式・非営利の技術研究プロジェクトであり、上海アリス幻樂団および ZUN とは一切関係ありません。
+>
+> 『東方妖々夢 ～ Perfect Cherry Blossom.』の著作権は上海アリス幻樂団および ZUN に帰属します。本プロジェクトは原作ゲームデータに関するいかなる権利も主張しません。利用者は原作ゲームを合法的に所持している必要があり、本プロジェクトは個人的・非商業的な環境でのみ使用できます。原作ゲームデータをインターネット上にアップロード、ホスト、共有、またはいかなる形式でも配布してはなりません。
+
+---
+
+## 免责 / Disclaimer / 免責
+
+本项目按“现状”提供，不提供任何明示或暗示的担保。
+This project is provided "as is", without warranty of any kind, express or implied.
+本プロジェクトは「現状のまま」提供され、明示・暗示を問わずいかなる保証も行いません。
+
+若权利人认为本项目侵犯其权益，请联系 3658949146@qq.com，我将立即配合处理。
+If any rights holder believes this project infringes their rights, please contact 3658949146@qq.com and I will cooperate immediately.
+権利者が本プロジェクトによって権利を侵害されたと考える場合は、3658949146@qq.com までご連絡ください。直ちに対応いたします。
+
+---
+
 A cross-platform port of 東方妖々夢　～ Perfect Cherry Blossom 1.00b by Team Shanghai Alice using SDL3 and OpenGL ES.
 
 This is the reallyportable branch of the Touhou 7 decompilation. This is where changes go that I thought were too big for the standard portable branch, like migrating to SDL3, web support, mobile support, decoupling render speed from logic speed, etc.
