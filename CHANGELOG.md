@@ -1,0 +1,17 @@
+# Changelog
+
+## 1.1.0 - 2026-12-13
+
+- License: the port code is now MIT (was CC0-1.0 inherited from the upstream
+  decompilation). Upstream remains CC0; vendored SDL3 / SDL_image / SDL_ttf keep
+  their zlib licenses.
+- Android: the default release build no longer bundles `assets/`. Pass
+  `-PTH_EXTERNAL_ASSETS` (the build script does) for a redistributable APK and
+  let the player supply `th07.dat`, `thbgm.dat` and `msgothic.ttc` under
+  `/sdcard/Android/data/com.zun.th07/files/`.
+- Android: version name/code and ABI list can be set with `-Pth07.versionName`,
+  `-Pth07.versionCode` and `-Pth07.abis`; the default remains arm64-v8a.
+- Android: optional release signing through `android/keystore.properties`
+  (ignored by git).
+- Build: NDK pinned to `27.1.12297006` to match the maintained Windows
+  toolchain (the 1.0.0 build used r28c).

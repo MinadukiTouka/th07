@@ -101,6 +101,13 @@ Move that png from earlier over to `android/app/src/main/res/mipmap-mdpi`.
 
 Open the `android` folder in Android Studio, and build.
 
+For a redistributable build, pass `-PTH_EXTERNAL_ASSETS` to Gradle. The resulting
+APK contains no game data and no font; players put `th07.dat`, `thbgm.dat` and
+`msgothic.ttc` under
+`/storage/emulated/0/Android/data/com.zun.th07/files/` before the first launch.
+Without the flag the build bundles the contents of `assets/`, which is only
+acceptable for personal use.
+
 ##### iOS
 
 Generate the project with `cmake -G Xcode -DCMAKE_SYSTEM_NAME=iOS ..`. Then, find the generated xcodeproj and open it up in Xcode. Set your Development Team and build.
@@ -127,6 +134,17 @@ Note that you cannot save replays when using touch controls. It shows the "you c
 
 - Try to get the text rendering closer to the original
 - Make the game endian independent
+
+## License
+
+The port code in this repository is released under the MIT License (see
+[LICENSE](LICENSE)). It is derived from [some100/th07](https://github.com/some100/th07),
+which is dedicated to the public domain under CC0-1.0.
+
+Vendored SDL3, SDL_image and SDL_ttf remain under their upstream zlib licenses.
+The original game data (`th07.dat`, `thbgm.dat`, `msgothic.ttc`) is not part of
+this repository and is not covered by the MIT license; it is © Team Shanghai
+Alice / ZUN and must not be redistributed.
 
 ## Credits
 

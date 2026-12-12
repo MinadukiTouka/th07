@@ -2,17 +2,31 @@ plugins {
      id 'com.android.application'
 }
 
-def buildWithCMake = true;
+def buildWithCMake = true
+
+// Build inputs can be overridden from the command line (see the port workspace
+// scripts/build-apk.ps1). Defaults keep a plain `./gradlew assembleRelease`
+// producing the same public, data-less arm64 build.
+def abiList = ((project.findProperty('th07.abis') ?: 'arm64-v8a') as String).split(',') as List
+def versionNameOverride = project.findProperty('th07.versionName') ?: '1.1.0'
+def versionCodeOverride = (project.findProperty('th07.versionCode') ?: '10100') as Integer
+
+// Release signing is optional: keep keystore.properties + the .jks outside git.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
 
 android {
     namespace = "com.zun.th07"
     compileSdkVersion 35
-    ndkVersion = "28.2.13676358"
+    ndkVersion = "27.1.12297006"
     defaultConfig {
         minSdkVersion 21
         targetSdkVersion 35
-        versionCode 1
-        versionName "1.0"
+        versionCode versionCodeOverride
+        versionName versionNameOverride
         externalNativeBuild {
             ndkBuild {
                 arguments "APP_PLATFORM=android-21"
@@ -25,7 +39,17 @@ android {
                 } else {
                     arguments "-DANDROID_PLATFORM=android-21", "-DANDROID_STL=c++_static"
                 }
-                abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+                abiFilters(*abiList)
+            }
+        }
+    }
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            release {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
             }
         }
     }
@@ -33,6 +57,9 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     applicationVariants.all { variant ->
