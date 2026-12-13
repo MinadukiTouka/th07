@@ -19,3 +19,9 @@
   per-frame drag movement goes into a port-only `<replay>.rpyv` sidecar, while
   the `.rpy` keeps the original format and records 8-way direction bits as a
   fallback for playback without the sidecar.
+- Android: added a TH095-style start screen (data status, SAF import for
+  `th07.dat` / `thbgm.dat` / `msgothic.ttc`, start button, controls help). The
+  SDL activity is no longer exported; the launcher is the only entry point.
+- Fix: `TH_EXTERNAL_ASSETS` builds appended the game data path without a
+  separator (`.../filesth07.dat`). `FileSystem::GetBasePath` now inserts the
+  missing `/`, so external data is actually found.

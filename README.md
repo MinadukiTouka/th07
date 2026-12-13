@@ -108,6 +108,12 @@ APK contains no game data and no font; players put `th07.dat`, `thbgm.dat` and
 Without the flag the build bundles the contents of `assets/`, which is only
 acceptable for personal use.
 
+On Android the app opens on a small start screen (the same pattern as the TH08 /
+TH095 ports): it shows the data directory and the status of the three files,
+offers "Import th07.dat / thbgm.dat / msgothic.ttc" through the system document
+picker, and only starts the game once `th07.dat` and `msgothic.ttc` are present
+(or bundled in a full build). Keyboard controls are unchanged.
+
 ##### iOS
 
 Generate the project with `cmake -G Xcode -DCMAKE_SYSTEM_NAME=iOS ..`. Then, find the generated xcodeproj and open it up in Xcode. Set your Development Team and build.

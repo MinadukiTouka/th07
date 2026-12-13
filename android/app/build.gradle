@@ -10,6 +10,7 @@ def buildWithCMake = true
 def abiList = ((project.findProperty('th07.abis') ?: 'arm64-v8a') as String).split(',') as List
 def versionNameOverride = project.findProperty('th07.versionName') ?: '1.1.0'
 def versionCodeOverride = (project.findProperty('th07.versionCode') ?: '10100') as Integer
+def applicationIdSuffixOverride = project.findProperty('th07.applicationIdSuffix') ?: ''
 
 // Release signing is optional: keep keystore.properties + the .jks outside git.
 def keystorePropsFile = rootProject.file('keystore.properties')
@@ -27,6 +28,9 @@ android {
         targetSdkVersion 35
         versionCode versionCodeOverride
         versionName versionNameOverride
+        if (applicationIdSuffixOverride) {
+            applicationIdSuffix applicationIdSuffixOverride
+        }
         externalNativeBuild {
             ndkBuild {
                 arguments "APP_PLATFORM=android-21"

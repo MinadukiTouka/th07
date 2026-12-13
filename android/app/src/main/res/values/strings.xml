@@ -1,3 +1,33 @@
 <resources>
     <string name="app_name">東方妖々夢　〜 Perfect Cherry Blossom</string>
+
+    <string name="subtitle_format">TH07 1.00b Android port v%1$s</string>
+    <string name="start_game">Start game</string>
+
+    <string name="data_directory">Data directory (files may also be copied here manually):</string>
+    <string name="data_directory_unavailable">External storage is unavailable; bundled data is required.</string>
+    <string name="missing">missing</string>
+    <string name="missing_silent">missing (no BGM)</string>
+    <string name="bundled_file">bundled in APK</string>
+    <string name="source_external">Data source: external files</string>
+    <string name="source_bundled">Data source: bundled assets (personal full build)</string>
+    <string name="source_missing">Data source: not ready</string>
+    <string name="bgm_missing_note">thbgm.dat is missing; the game starts without music.</string>
+
+    <string name="import_section">Import original data</string>
+    <string name="import_data">Import th07.dat</string>
+    <string name="import_bgm">Import thbgm.dat</string>
+    <string name="import_font">Import msgothic.ttc</string>
+    <string name="importing">Importing %1$s …</string>
+    <string name="import_failed">Import failed</string>
+    <string name="import_ok">%1$s imported</string>
+
+    <string name="data_missing_title">Game data is not ready</string>
+    <string name="data_missing_message">Import th07.dat and msgothic.ttc first (thbgm.dat is optional), or install a personal full build.</string>
+
+    <string name="controls_help">Touch controls:\nDrag to move (1:1 with your finger); keep dragging to shoot; hold a second finger to focus; tap the side bars or the bottom-left corner to bomb; four fingers pause; hold 0.5 s during dialogue to skip.</string>
+    <string name="quit">Quit</string>
+    <string name="official_site">Official port site</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
 </resources>

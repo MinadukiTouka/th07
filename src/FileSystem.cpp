@@ -132,7 +132,14 @@ std::string FileSystem::GetBasePath(const char *filename)
 #endif
     if (path)
     {
-        return std::string(path) + filename;
+        // SDL_GetAndroidExternalStoragePath() returns the directory without a
+        // trailing separator, unlike SDL_GetBasePath().
+        std::string base(path);
+        if (!base.empty() && base.back() != '/' && base.back() != '\\')
+        {
+            base += '/';
+        }
+        return base + filename;
     }
 #endif
     const char *basePath = SDL_GetBasePath();
