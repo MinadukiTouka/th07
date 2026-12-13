@@ -53,6 +53,7 @@ i32 g_NumActiveGameplayFingers = 0;
 bool g_BombPending = false;
 bool g_PausePending = false;
 bool g_BombedWithTouch = false;
+bool g_DialogueTapPending = false;
 bool g_LeftHanded = false;
 bool g_CheatMove = false;
 bool g_SettingsLoaded = false;
@@ -251,6 +252,7 @@ void Touch::CancelTouches()
     ClearGameplayFingers();
     g_PausePending = false;
     g_BombPending = false;
+    g_DialogueTapPending = false;
     g_BombedWithTouch = false;
 }
 
@@ -356,6 +358,10 @@ void Touch::FingerUp(const SDL_TouchFingerEvent &f)
         RemoveGameplayFinger(f.fingerID);
         if (IsFinger(g_DialogueHoldFinger, f.fingerID))
         {
+            if (SDL_GetTicks() - g_DialogueHoldFinger.start < 500)
+            {
+                g_DialogueTapPending = true;
+            }
             ReleaseFinger(&g_DialogueHoldFinger);
         }
         if (IsFinger(g_MoveFinger, f.fingerID))
@@ -460,14 +466,13 @@ u16 Touch::GetButtonBits()
         }
         ReleaseFinger(&g_DialogueHoldFinger);
     }
-    else if (g_DialogueHoldFinger.active)
+    else if (g_DialogueTapPending)
     {
-        u64 held = SDL_GetTicks() - g_DialogueHoldFinger.start;
-
-        if (held >= 500)
+        if (g_Gui.HasCurrentMsgIdx())
         {
-            buttons |= TH_BUTTON_SKIP;
+            buttons |= TH_BUTTON_SHOOT;
         }
+        g_DialogueTapPending = false;
     }
 
     // Mirror the drag into 8-way input bits. Live play still uses the analog

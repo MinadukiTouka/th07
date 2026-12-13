@@ -1,23 +1,12 @@
 # Changelog
 
-## 1.1.1 - 2026-12-13
-
-- Fix Chinese dialogue mojibake: the Chinese 1.00b data stores text as GBK, not
-  Shift-JIS. `TextHelper` now converts GBK to UTF-8 when the selected data
-  language is Chinese (generated table in `src/gbk2utf8.cpp`).
-- Keep bundled `.dat`/`.ttc` assets uncompressed (`androidResources.noCompress`).
-  The game reopens and seeks inside `th07.dat` for every file, and seeking in a
-  compressed APK asset is O(size); this removes the long startup and the
-  multi-second hitch when a spell card loads.
-
 ## 1.1.0 - 2026-12-13
 
 - License: the port code is now MIT (was CC0-1.0 inherited from the upstream
   decompilation). Upstream remains CC0; vendored SDL3 / SDL_image / SDL_ttf keep
   their zlib licenses.
-- Android: the default release build no longer bundles `assets/`. Pass
-  `-PTH_EXTERNAL_ASSETS` (the build script does) for a redistributable APK and
-  let the player supply `th07.dat`, `thbgm.dat` and `msgothic.ttc` under
+- Android: the redistributable build bundles the font and the two translation
+  diff packs; the player supplies `th07.dat` (and optionally `thbgm.dat`) under
   `/sdcard/Android/data/com.zun.th07/files/`.
 - Android: version name/code and ABI list can be set with `-Pth07.versionName`,
   `-Pth07.versionCode` and `-Pth07.abis`; the default remains arm64-v8a.
@@ -30,7 +19,7 @@
   the `.rpy` keeps the original format and records 8-way direction bits as a
   fallback for playback without the sidecar.
 - Android: added a TH095-style start screen (data status, SAF import for
-  `th07.dat` / `thbgm.dat` / `msgothic.ttc`, start button, controls help). The
+  `th07.dat` / `thbgm.dat`, start button, controls help). The
   SDL activity is no longer exported; the launcher is the only entry point.
 - Fix: `TH_EXTERNAL_ASSETS` builds appended the game data path without a
   separator (`.../filesth07.dat`). `FileSystem::GetBasePath` now inserts the
@@ -52,3 +41,11 @@
   too; only `th07.dat` / `thbgm.dat` are imported. The start screen keeps a
   persistent pink start button at the bottom, and quitting the game returns to
   the start screen instead of closing the app.
+- Fix Chinese dialogue mojibake: the Chinese 1.00b data stores text as GBK, not
+  Shift-JIS. `TextHelper` now converts GBK to UTF-8 when the selected data
+  language is Chinese (generated table in `src/gbk2utf8.cpp`).
+- Keep bundled `.dat`/`.ttc` assets uncompressed (`androidResources.noCompress`).
+  The game reopens and seeks inside `th07.dat` for every file, and seeking in a
+  compressed APK asset is O(size); this removes the long startup and the
+  multi-second hitch when a spell card loads.
+- Dialogue advances with a normal tap instead of a 500 ms hold.
