@@ -12,6 +12,7 @@
 #include "GameManager.hpp"
 #include "GameWindow.hpp"
 #include "Gui.hpp"
+#include "ReplayMotion.hpp"
 #include "Rng.hpp"
 #include "SoundPlayer.hpp"
 #include "Stage.hpp"
@@ -1334,7 +1335,22 @@ i32 Player::HandlePlayerInputs()
         }
     }
 
-    if (Touch::GetPlayerDelta(&touchDx, &touchDy))
+    f32 replayVx = 0.0f;
+    f32 replayVy = 0.0f;
+    if (g_GameManager.replay &&
+        ReplayMotion::NextFrame(ReplayMotion::MapStage(g_GameManager.currentStage), &replayVx,
+                                &replayVy))
+    {
+        // Exact per-frame velocity from the .rpyv sidecar: convert it back to a
+        // speed so the normal velocity/clamp path below applies it unchanged.
+        f32 hx = this->horizontalMovementSpeedMultiplierDuringBomb *
+                 g_Supervisor.effectiveFramerateMultiplier;
+        f32 vy = this->verticalMovementSpeedMultiplierDuringBomb *
+                 g_Supervisor.effectiveFramerateMultiplier;
+        horizontalSpeed = hx != 0.0f ? replayVx / hx : 0.0f;
+        verticalSpeed = vy != 0.0f ? replayVy / vy : 0.0f;
+    }
+    else if (Touch::GetPlayerDelta(&touchDx, &touchDy))
     {
         f32 focusRatio = 1.0f;
         if (this->isFocus && this->shooterData && this->shooterData->speed != 0.0f)
@@ -1501,6 +1517,11 @@ i32 Player::HandlePlayerInputs()
                        g_Supervisor.effectiveFramerateMultiplier;
     this->velocity.y = verticalSpeed * this->verticalMovementSpeedMultiplierDuringBomb *
                        g_Supervisor.effectiveFramerateMultiplier;
+    if (!g_GameManager.replay)
+    {
+        ReplayMotion::RecordFrame(ReplayMotion::MapStage(g_GameManager.currentStage),
+                                  this->velocity.x, this->velocity.y);
+    }
     *GetPosX() += this->velocity.x;
     *GetPosY() += this->velocity.y;
 

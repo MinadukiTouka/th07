@@ -431,6 +431,30 @@ u16 Touch::GetButtonBits()
         }
     }
 
+    // Mirror the drag into 8-way input bits. Live play still uses the analog
+    // path in Player::OnUpdate, but the replay records these bits so a .rpy
+    // without the .rpyv sidecar (original game, other ports) still moves.
+    if (g_MoveFinger.active)
+    {
+        constexpr f32 DIRECTION_DEADZONE = 0.5f;
+        if (g_AccumDx > DIRECTION_DEADZONE)
+        {
+            buttons |= TH_BUTTON_RIGHT;
+        }
+        else if (g_AccumDx < -DIRECTION_DEADZONE)
+        {
+            buttons |= TH_BUTTON_LEFT;
+        }
+        if (g_AccumDy > DIRECTION_DEADZONE)
+        {
+            buttons |= TH_BUTTON_DOWN;
+        }
+        else if (g_AccumDy < -DIRECTION_DEADZONE)
+        {
+            buttons |= TH_BUTTON_UP;
+        }
+    }
+
     // keep firing for a bit after release
     if (g_MoveFinger.active || SDL_GetTicks() - g_MoveFinger.end < 200)
     {

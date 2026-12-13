@@ -7,6 +7,7 @@
 #include "GameManager.hpp"
 #include "Gui.hpp"
 #include "Player.hpp"
+#include "ReplayMotion.hpp"
 #include "Rng.hpp"
 #include "Supervisor.hpp"
 #include "dxutil.hpp"
@@ -146,6 +147,7 @@ ZunResult ReplayManager::AddedCallback(ReplayManager *arg)
     arg->unused_40 = NULL;
     if (!arg->data)
     {
+        ReplayMotion::BeginRecording();
         arg->data = new ReplayFile;
         memset(arg->data, 0, sizeof(ReplayFile));
         memcpy(&arg->data->head.magic, "T7RP", 4);
@@ -179,6 +181,7 @@ ZunResult ReplayManager::AddedCallback(ReplayManager *arg)
     {
         i = 6; // EXTRASTAGE
     }
+    ReplayMotion::BeginStage(i);
     SAFE_FREE(arg->data->stageReplayData[i]);
     SAFE_FREE(arg->data->stageEndData[i]);
     arg->data->stageReplayData[i] = (StageReplayData *)malloc(sizeof(StageReplayData));
@@ -332,6 +335,7 @@ ZunResult ReplayManager::AddedCallbackDemo(ReplayManager *arg)
         {
             return ZUN_ERROR;
         }
+        ReplayMotion::BeginPlayback(arg->replayFilename);
         arg->unused_40 = NULL;
         for (i = 0; i < REPLAY_STAGE_COUNT; i++)
         {
@@ -679,6 +683,7 @@ void ReplayManager::SaveReplay(const char *filename, char *replayName)
                     SDL_WriteIO(file, &replayCopy, sizeof(ReplayHeader));
                     SDL_WriteIO(file, lpBuffer, compressedSize);
                     SDL_CloseIO(file);
+                    ReplayMotion::Save(filename);
                     Supervisor::DebugPrint("info : Size %d -> %d\n", replaySize,
                                            compressedSize + sizeof(ReplayHeader));
                     free(lpBuffer);

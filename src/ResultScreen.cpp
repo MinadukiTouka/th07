@@ -1282,9 +1282,7 @@ ZunResult ResultScreen::HandleReplaySaveKeyboard()
             {
                 interrupt = 19;
             }
-            else if (g_GameManager.globals->numRetries != 0 ||
-                     Touch::WasUsedThisRun()) // it probably goes without saying that the touch mode
-                                              // is wholly incompatible with replays
+            else if (g_GameManager.globals->numRetries != 0)
             {
                 interrupt = 14;
             }

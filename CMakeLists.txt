@@ -32,6 +32,7 @@ set(SOURCES
     src/MusicRoom.cpp
     src/Player.cpp
     src/ReplayManager.cpp
+    src/ReplayMotion.cpp
     src/ResultScreen.cpp
     src/Rng.cpp
     src/ScreenEffect.cpp

@@ -128,7 +128,11 @@ On the menu, swipe in any direction in order to move the select cursor around, t
 
 During gameplay, move the player around with your finger (the player moves relative to your finger). To focus, hold down another finger while moving your character around. To bomb, tap the black bars on the side of the screen or the bottom left corner of the screen. To pause the game, have four fingers on the screen inside the playarea (touches in the bomb zone do not count). To skip dialogue, have a finger held on screen for more than 0.5 seconds.
 
-Note that you cannot save replays when using touch controls. It shows the "you cannot save a replay if you've used a continue," but this shows up regardless if you've used a continue or not if you've used touch controls at any point during gameplay.
+Touch-drag movement is also written to a port-only `.rpyv` sidecar next to the
+replay (the same approach as the TH08 and TH10 ports). The `.rpy` file keeps the
+original format and additionally records 8-way direction bits, so it still
+plays with a keyboard and in the original game; the sidecar restores the exact
+touch movement on this port. Replays without a sidecar fall back to those bits.
 
 ## Todo
 

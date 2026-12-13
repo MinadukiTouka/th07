@@ -15,3 +15,7 @@
   (ignored by git).
 - Build: NDK pinned to `27.1.12297006` to match the maintained Windows
   toolchain (the 1.0.0 build used r28c).
+- Replays: runs played with touch controls can be saved again. The exact
+  per-frame drag movement goes into a port-only `<replay>.rpyv` sidecar, while
+  the `.rpy` keeps the original format and records 8-way direction bits as a
+  fallback for playback without the sidecar.
