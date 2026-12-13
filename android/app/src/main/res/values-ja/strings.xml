@@ -4,11 +4,16 @@
     <string name="subtitle_format">TH07 1.00b Android 移植版 v%1$s</string>
     <string name="start_game">ゲーム開始</string>
 
+    <string name="language_label">🌐 Language</string>
+    <string name="language_title">ランチャーの言語</string>
+    <string name="language_system">システムに従う</string>
+
     <string name="data_directory">データフォルダ（手動でここに置いても可）：</string>
     <string name="data_directory_unavailable">外部ストレージが使えません。内蔵データ版が必要です。</string>
     <string name="missing">なし</string>
     <string name="missing_silent">なし（BGM なし）</string>
     <string name="bundled_file">APK に同梱</string>
+    <string name="bundled_font_pending">APK に同梱（初回起動時にコピー）</string>
     <string name="source_external">データ：外部ファイル</string>
     <string name="source_bundled">データ：APK 同梱（個人用 full ビルド）</string>
     <string name="source_missing">データ：未準備</string>
@@ -23,11 +28,20 @@
     <string name="import_ok">%1$s を読み込みました</string>
 
     <string name="data_missing_title">ゲームデータがありません</string>
-    <string name="data_missing_message">先に th07.dat と msgothic.ttc を読み込んでください（thbgm.dat は任意）。個人用 full ビルドでも構いません。</string>
+    <string name="data_missing_message">先に th07.dat を読み込んでください（thbgm.dat は任意）。msgothic.ttc は APK に同梱されています。</string>
 
-    <string name="controls_help">タッチ操作：\nドラッグで移動（指に 1:1 追従）、ドラッグ中は自動射撃、2 本目の指で低速、左右の黒帯または左下でボム、4 本指でポーズ、会話中 0.5 秒長押しでスキップ。</string>
+    <string name="handedness_card">タッチの利き手：%1$s</string>
+    <string name="handedness_left">左</string>
+    <string name="handedness_right">右</string>
+    <string name="cheat_card">チート移動：%1$s</string>
+    <string name="cheat_on">オン（速度制限なし）</string>
+    <string name="cheat_off">オフ（原作どおり）</string>
+
+    <string name="recheck">再確認</string>
     <string name="quit">終了</string>
-    <string name="official_site">移植プロジェクトサイト</string>
+    <string name="official_site">公式サイト</string>
     <string name="ok">OK</string>
     <string name="cancel">キャンセル</string>
+
+    <string name="controls_help">タッチ：ドラッグで移動＋射撃、2 本目の指で低速。\nボム：利き手側の黒帯（右利きなら右側）をタップ。\n利き手側の上部に丸い Esc ボタン。4 本指でも Esc。\n会話中 0.5 秒長押しでスキップ。</string>
 </resources>

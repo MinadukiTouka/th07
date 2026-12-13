@@ -22,5 +22,6 @@ android/local.properties
 android/app/.cxx
 android/app/src/main/res/mipmap-*/ic_launcher.png
 android/keystore.properties
+android/app/src/main/assets/
 *.jks
 dist/

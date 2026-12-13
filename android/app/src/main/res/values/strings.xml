@@ -4,11 +4,16 @@
     <string name="subtitle_format">TH07 1.00b Android port v%1$s</string>
     <string name="start_game">Start game</string>
 
+    <string name="language_label">🌐 Language</string>
+    <string name="language_title">Launcher language</string>
+    <string name="language_system">Follow system</string>
+
     <string name="data_directory">Data directory (files may also be copied here manually):</string>
     <string name="data_directory_unavailable">External storage is unavailable; bundled data is required.</string>
     <string name="missing">missing</string>
     <string name="missing_silent">missing (no BGM)</string>
     <string name="bundled_file">bundled in APK</string>
+    <string name="bundled_font_pending">bundled in APK (copied on first launch)</string>
     <string name="source_external">Data source: external files</string>
     <string name="source_bundled">Data source: bundled assets (personal full build)</string>
     <string name="source_missing">Data source: not ready</string>
@@ -23,11 +28,20 @@
     <string name="import_ok">%1$s imported</string>
 
     <string name="data_missing_title">Game data is not ready</string>
-    <string name="data_missing_message">Import th07.dat and msgothic.ttc first (thbgm.dat is optional), or install a personal full build.</string>
+    <string name="data_missing_message">Import th07.dat first (thbgm.dat is optional). msgothic.ttc is bundled in this APK.</string>
 
-    <string name="controls_help">Touch controls:\nDrag to move (1:1 with your finger); keep dragging to shoot; hold a second finger to focus; tap the side bars or the bottom-left corner to bomb; four fingers pause; hold 0.5 s during dialogue to skip.</string>
+    <string name="handedness_card">Touch handedness: %1$s</string>
+    <string name="handedness_left">Left</string>
+    <string name="handedness_right">Right</string>
+    <string name="cheat_card">Cheat movement: %1$s</string>
+    <string name="cheat_on">on (no speed limit)</string>
+    <string name="cheat_off">off (original speed)</string>
+
+    <string name="recheck">Check again</string>
     <string name="quit">Quit</string>
-    <string name="official_site">Official port site</string>
+    <string name="official_site">Official site</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+
+    <string name="controls_help">Touch: drag to move and shoot; a second finger focuses.\nBomb: tap the black bar on your dominant-hand side (right side when right-handed).\nThe round Esc button sits in the top corner of your dominant hand; four fingers also send Esc.\nHold 0.5 s during dialogue to skip.</string>
 </resources>

@@ -25,3 +25,12 @@
 - Fix: `TH_EXTERNAL_ASSETS` builds appended the game data path without a
   separator (`.../filesth07.dat`). `FileSystem::GetBasePath` now inserts the
   missing `/`, so external data is actually found.
+- Touch controls follow the TH10 port: handedness setting (Esc corner and bomb
+  bar side), bomb only on the dominant-hand bar, a round Esc overlay button,
+  and a cheat-movement option (1:1 drag, no focus speed limit). Esc now also
+  backs out of menus.
+- `msgothic.ttc` is bundled in both the public and the full package. The
+  launcher copies it into the external data directory on first launch; the
+  public APK therefore needs only `th07.dat` (and optionally `thbgm.dat`).
+- Launcher: language switch, handedness and cheat-movement toggles, a "check
+  again" button, and the site label is now "官网" / "Official site".

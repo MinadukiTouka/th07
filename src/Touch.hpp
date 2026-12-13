@@ -21,6 +21,9 @@ void ConsumePlayerDelta(f32 dx, f32 dy);
 
 bool WasUsedThisRun();
 bool UsedTouchToBomb();
+bool IsLeftHanded();
+bool IsCheatMove();
+void LoadSettings();
 void ResetRunUsage();
 void CancelTouches();
 } // namespace Touch

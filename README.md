@@ -132,7 +132,12 @@ For touch users, there are two sets of touch controls. Those used on the menu an
 
 On the menu, swipe in any direction in order to move the select cursor around, tap for select, and tap with two fingers for back.
 
-During gameplay, move the player around with your finger (the player moves relative to your finger). To focus, hold down another finger while moving your character around. To bomb, tap the black bars on the side of the screen or the bottom left corner of the screen. To pause the game, have four fingers on the screen inside the playarea (touches in the bomb zone do not count). To skip dialogue, have a finger held on screen for more than 0.5 seconds.
+During gameplay, drag to move (1:1 with your finger) and keep dragging to
+shoot; hold a second finger to focus. Bomb by tapping the black bar on your
+dominant-hand side (right side by default); pause and go back with the round Esc
+button in the top corner of that hand, or with four fingers. The start screen
+can flip the handedness and enable cheat movement (1:1 drag without the focus
+speed limit). Hold a finger for 0.5 s during dialogue to skip.
 
 Touch-drag movement is also written to a port-only `.rpyv` sidecar next to the
 replay (the same approach as the TH08 and TH10 ports). The `.rpy` file keeps the

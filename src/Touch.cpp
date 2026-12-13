@@ -2,8 +2,13 @@
 
 #include <SDL3/SDL_events.h>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
 
 #include "Controller.hpp"
+#include "FileSystem.hpp"
 #include "GameManager.hpp"
 #include "GameWindow.hpp"
 #include "Gui.hpp"
@@ -47,6 +52,9 @@ i32 g_NumActiveGameplayFingers = 0;
 bool g_BombPending = false;
 bool g_PausePending = false;
 bool g_BombedWithTouch = false;
+bool g_LeftHanded = false;
+bool g_CheatMove = false;
+bool g_SettingsLoaded = false;
 
 bool IsGameplayTouchMode()
 {
@@ -109,12 +117,15 @@ bool IsBombZone(f32 px, f32 py)
     f32 rx, ry, rw, rh, scale;
     GetContainedRenderRect(&rx, &ry, &rw, &rh, &scale);
 
-    if (rx > 1.0f && (px < rx || px > (f32)winW - rx))
+    // TH10-style: only the black bar on the dominant-hand side bombs.
+    if (rx > 1.0f)
     {
-        return true;
+        return Touch::IsLeftHanded() ? (px < rx) : (px > (f32)winW - rx);
     }
 
-    return px < (f32)winW * 0.15f && py > (f32)winH * 0.85f;
+    // Full-bleed screens have no black bars; keep a narrow edge strip.
+    return Touch::IsLeftHanded() ? (px < (f32)winW * 0.12f)
+                                 : (px > (f32)winW * 0.88f);
 }
 
 bool IsFinger(const FingerSlot &slot, SDL_FingerID id)
@@ -186,6 +197,7 @@ void ClearGameplayFingers()
 
 void Touch::ResetRunUsage()
 {
+    LoadSettings();
     g_UsedThisRun = false;
     g_BombedWithTouch = false;
 }
@@ -198,6 +210,52 @@ bool Touch::WasUsedThisRun()
 bool Touch::UsedTouchToBomb()
 {
     return g_BombedWithTouch;
+}
+
+bool Touch::IsLeftHanded()
+{
+    if (!g_SettingsLoaded)
+    {
+        LoadSettings();
+    }
+    return g_LeftHanded;
+}
+
+bool Touch::IsCheatMove()
+{
+    if (!g_SettingsLoaded)
+    {
+        LoadSettings();
+    }
+    return g_CheatMove;
+}
+
+void Touch::LoadSettings()
+{
+    g_SettingsLoaded = true;
+    g_LeftHanded = false;
+    g_CheatMove = false;
+
+    std::string path = FileSystem::GetPrefPath("th07_port.cfg");
+    std::FILE *file = std::fopen(path.c_str(), "r");
+    if (!file)
+    {
+        return;
+    }
+
+    char line[128];
+    while (std::fgets(line, sizeof(line), file))
+    {
+        if (std::strncmp(line, "left_handed=", 12) == 0)
+        {
+            g_LeftHanded = std::atoi(line + 12) != 0;
+        }
+        else if (std::strncmp(line, "cheat_move=", 11) == 0)
+        {
+            g_CheatMove = std::atoi(line + 11) != 0;
+        }
+    }
+    std::fclose(file);
 }
 
 void Touch::CancelTouches()

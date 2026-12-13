@@ -365,7 +365,7 @@ u32 MainMenu::OnUpdatePreInput()
                 break;
             }
         }
-        if (WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU))
+        if ((WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU) || WAS_PRESSED_RAW(TH_BUTTON_MENU)))
         {
             g_AnmManager->SetActiveSprite(&this->vms[this->cursor + 1],
                                           this->vms[this->cursor + 1].baseSpriteIdx + 1);
@@ -709,7 +709,7 @@ skip_right_sound:
         }
     }
 
-    if (WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU))
+    if ((WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU) || WAS_PRESSED_RAW(TH_BUTTON_MENU)))
     {
         if (this->cursor == MENU_CURSOR_OPTIONS_EXIT)
         {
@@ -1131,7 +1131,7 @@ u32 MainMenu::OnUpdateSelectDifficulty()
             this->cursor = 0;
             return CHAIN_CALLBACK_RESULT_CONTINUE;
         }
-        if (WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU))
+        if ((WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU) || WAS_PRESSED_RAW(TH_BUTTON_MENU)))
         {
             if (this->menuState != MENU_STATE_EXTRA_SELECT_DIFFICULTY)
             {
@@ -1435,7 +1435,7 @@ u32 MainMenu::OnUpdateSelectCharacter()
             this->cursor = 0;
             return CHAIN_CALLBACK_RESULT_CONTINUE;
         }
-        if (WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU))
+        if ((WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU) || WAS_PRESSED_RAW(TH_BUTTON_MENU)))
         {
             g_SoundPlayer.PlaySoundByIdx(SOUND_BACK, 0);
             g_SoundPlayer.ProcessQueues();
@@ -1650,7 +1650,7 @@ u32 MainMenu::OnUpdateSelectShotType()
             SetMenuState(MENU_STATE_SELECT_PRACTICE_STAGE);
             return CHAIN_CALLBACK_RESULT_EXECUTE_AGAIN;
         }
-        if (WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU))
+        if ((WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU) || WAS_PRESSED_RAW(TH_BUTTON_MENU)))
         {
             g_SoundPlayer.PlaySoundByIdx(SOUND_BACK, 0);
             g_GameManager.shotType = this->cursor;
@@ -1776,7 +1776,7 @@ u32 MainMenu::OnUpdateSelectPracticeStage()
                 ;
             return CHAIN_CALLBACK_RESULT_CONTINUE_AND_REMOVE_JOB;
         }
-        if (WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU))
+        if ((WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU) || WAS_PRESSED_RAW(TH_BUTTON_MENU)))
         {
             g_SoundPlayer.PlaySoundByIdx(SOUND_BACK, 0);
             this->cursor = g_GameManager.shotType;
@@ -1959,7 +1959,7 @@ u32 MainMenu::OnUpdateSelectReplay()
             }
             break;
         }
-        if (WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU))
+        if ((WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU) || WAS_PRESSED_RAW(TH_BUTTON_MENU)))
         {
             g_SoundPlayer.PlaySoundByIdx(SOUND_BACK, 0);
             this->menuSubState = 4;
@@ -2004,7 +2004,7 @@ u32 MainMenu::OnUpdateSelectReplay()
             this->vms[this->cursor + 158].pendingInterrupt = 20;
             break;
         }
-        if (WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU))
+        if ((WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU) || WAS_PRESSED_RAW(TH_BUTTON_MENU)))
         {
             ReplayManager::FreeReplay(this->currentReplay);
             this->currentReplay = NULL;
@@ -2044,7 +2044,7 @@ u32 MainMenu::OnUpdateSelectReplay()
                 ;
             return CHAIN_CALLBACK_RESULT_CONTINUE_AND_REMOVE_JOB;
         }
-        if (WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU))
+        if ((WAS_PRESSED_RAW(TH_BUTTON_RETURNMENU) || WAS_PRESSED_RAW(TH_BUTTON_MENU)))
         {
             this->menuSubState = 2;
             this->stateTimer = 0;

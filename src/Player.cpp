@@ -1352,8 +1352,10 @@ i32 Player::HandlePlayerInputs()
     }
     else if (Touch::GetPlayerDelta(&touchDx, &touchDy))
     {
+        bool cheatMove = Touch::IsCheatMove();
         f32 focusRatio = 1.0f;
-        if (this->isFocus && this->shooterData && this->shooterData->speed != 0.0f)
+        if (!cheatMove && this->isFocus && this->shooterData &&
+            this->shooterData->speed != 0.0f)
         {
             focusRatio = this->shooterData->speedFocus / this->shooterData->speed;
         }
@@ -1407,7 +1409,7 @@ i32 Player::HandlePlayerInputs()
 
         f32 maxSpeed = this->isFocus ? this->shooterData->speedFocus : this->shooterData->speed;
 
-        if (currentSpeedSq > maxSpeed * maxSpeed && currentSpeedSq > 0.0f)
+        if (!cheatMove && currentSpeedSq > maxSpeed * maxSpeed && currentSpeedSq > 0.0f)
         {
             f32 currentSpeed = sqrtf(currentSpeedSq);
             horizontalSpeed = (requestedHorizontalSpeed / currentSpeed) * maxSpeed;
@@ -1433,7 +1435,7 @@ i32 Player::HandlePlayerInputs()
 
         if (focusRatio != 0.0f)
         {
-            if (currentSpeedSq > maxSpeed * maxSpeed && currentSpeedSq > 0.0f)
+            if (!cheatMove && currentSpeedSq > maxSpeed * maxSpeed && currentSpeedSq > 0.0f)
             {
                 f32 consumeX = (hx != 0.0f) ? consumedGameDx / focusRatio : touchDx;
                 f32 consumeY = (vy != 0.0f) ? consumedGameDy / focusRatio : touchDy;

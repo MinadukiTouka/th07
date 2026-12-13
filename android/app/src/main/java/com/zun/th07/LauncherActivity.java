@@ -2,8 +2,12 @@ package com.zun.th07;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
+import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -29,15 +33,12 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * TH10/TH08/TH095-style start screen: show the data status, let the player
- * import the three original files, then start the SDL activity.
- *
- * The public build reads th07.dat / thbgm.dat / msgothic.ttc from this app's
- * external files directory (the same path SDL_GetAndroidExternalStoragePath
- * returns). A personal "-full" build carries them in assets instead, so a
- * bundled font/data pair also enables the start button.
+ * TH095/TH10-style start screen: status of the game files, SAF import,
+ * handedness / cheat-move options, a launcher language switch, and the start
+ * button. The SDL activity is only reachable from here.
  */
 public class LauncherActivity extends Activity {
     private static final String TAG = "th07";
@@ -48,13 +49,50 @@ public class LauncherActivity extends Activity {
         "https://minadukitouka.github.io/touka-touhou-droid/";
     private static final int REQUEST_IMPORT = 1;
 
+    private static final String PREFS = "port";
+    private static final String KEY_LEFT_HANDED = "left_handed";
+    private static final String KEY_CHEAT_MOVE = "cheat_move";
+    private static final String KEY_UI_LANGUAGE = "ui_language";
+    private static final String[] UI_CODES = {"system", "zh", "ja", "en"};
+    private static final String[] UI_NAMES = {"跟随系统", "中文", "日本語", "English"};
+
     private File dataDirectory;
     private TextView status;
     private Button startButton;
+    private Button handedButton;
+    private Button cheatButton;
     private ProgressBar progress;
     private final List<Button> importButtons = new ArrayList<>();
     private String pendingImport;
     private boolean importing;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        String code = base.getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString(KEY_UI_LANGUAGE, "system");
+        if (code == null || code.isEmpty() || code.equals("system")) {
+            super.attachBaseContext(base);
+            return;
+        }
+        Locale locale = new Locale(code);
+        Locale.setDefault(locale);
+        Configuration configuration = new Configuration(base.getResources().getConfiguration());
+        configuration.setLocale(locale);
+        super.attachBaseContext(base.createConfigurationContext(configuration));
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        String code = prefs().getString(KEY_UI_LANGUAGE, "system");
+        if (code == null || code.equals("system")) {
+            recreate();
+        }
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,6 +100,7 @@ public class LauncherActivity extends Activity {
         dataDirectory = getExternalFilesDir(null);
         setContentView(buildUi());
         refreshStatus();
+        ensureBundledFont();
     }
 
     @Override
@@ -69,6 +108,72 @@ public class LauncherActivity extends Activity {
         super.onResume();
         if (!importing) refreshStatus();
     }
+
+    // ---------------------------------------------------------------- options
+
+    private boolean isLeftHanded() {
+        return prefs().getBoolean(KEY_LEFT_HANDED, false);
+    }
+
+    private void setLeftHanded(boolean value) {
+        prefs().edit().putBoolean(KEY_LEFT_HANDED, value).apply();
+        writeNativeConfig();
+    }
+
+    private boolean isCheatMove() {
+        return prefs().getBoolean(KEY_CHEAT_MOVE, false);
+    }
+
+    private void setCheatMove(boolean value) {
+        prefs().edit().putBoolean(KEY_CHEAT_MOVE, value).apply();
+        writeNativeConfig();
+    }
+
+    private void writeNativeConfig() {
+        String text = "left_handed=" + (isLeftHanded() ? 1 : 0) + "\n"
+            + "cheat_move=" + (isCheatMove() ? 1 : 0) + "\n";
+        if (dataDirectory != null) {
+            writeText(new File(dataDirectory, "th07_port.cfg"), text);
+        }
+        writeText(new File(getFilesDir(), "th07_port.cfg"), text);
+    }
+
+    private void writeText(File file, String text) {
+        try {
+            File parent = file.getParentFile();
+            if (parent != null) parent.mkdirs();
+            try (OutputStream out = new FileOutputStream(file)) {
+                out.write(text.getBytes("UTF-8"));
+            }
+        } catch (IOException error) {
+            Log.e(TAG, "write config failed", error);
+        }
+    }
+
+    private int uiLanguageIndex() {
+        String code = prefs().getString(KEY_UI_LANGUAGE, "system");
+        for (int i = 0; i < UI_CODES.length; i++) {
+            if (UI_CODES[i].equals(code)) return i;
+        }
+        return 0;
+    }
+
+    private void showLanguageDialog() {
+        String[] labels = new String[UI_NAMES.length];
+        labels[0] = getString(R.string.language_system);
+        for (int i = 1; i < labels.length; i++) labels[i] = UI_NAMES[i];
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.language_title)
+            .setSingleChoiceItems(labels, uiLanguageIndex(), (dialog, which) -> {
+                prefs().edit().putString(KEY_UI_LANGUAGE, UI_CODES[which]).apply();
+                dialog.dismiss();
+                recreate();
+            })
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+    }
+
+    // ---------------------------------------------------------------- data
 
     private boolean externalFileOk(String name) {
         if (dataDirectory == null) return false;
@@ -124,8 +229,14 @@ public class LauncherActivity extends Activity {
 
         status.setText(text.toString());
         boolean ready = externalDataReady() || bundledDataReady();
-        startButton.setEnabled(ready);
-        startButton.setAlpha(ready ? 1.0f : 0.45f);
+        startButton.setEnabled(ready && !importing);
+        startButton.setAlpha(ready && !importing ? 1.0f : 0.45f);
+
+        handedButton.setText(getString(R.string.handedness_card,
+            getString(isLeftHanded() ? R.string.handedness_left : R.string.handedness_right)));
+        cheatButton.setText(getString(R.string.cheat_card,
+            getString(isCheatMove() ? R.string.cheat_on : R.string.cheat_off)));
+
         for (Button button : importButtons) {
             button.setEnabled(!importing && dataDirectory != null);
         }
@@ -137,7 +248,8 @@ public class LauncherActivity extends Activity {
         if (file != null && file.isFile() && file.length() > 0) {
             text.append(formatSize(file.length()));
         } else if (bundledFile(name)) {
-            text.append(getString(R.string.bundled_file));
+            text.append(getString(name.equals(FONT_FILE)
+                ? R.string.bundled_font_pending : R.string.bundled_file));
         } else {
             text.append(getString(optional ? R.string.missing_silent : R.string.missing));
         }
@@ -145,17 +257,60 @@ public class LauncherActivity extends Activity {
     }
 
     private String formatSize(long bytes) {
-        return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+        return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    private void ensureBundledFont() {
+        if (dataDirectory == null || !bundledFile(FONT_FILE)) {
+            return;
+        }
+        final File destination = new File(dataDirectory, FONT_FILE);
+        final long expected = assetLength(FONT_FILE);
+        if (destination.isFile() && (expected < 0 || destination.length() == expected)) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                AssetManager assets = getAssets();
+                File temporary = new File(dataDirectory, FONT_FILE + ".part");
+                try (InputStream in = assets.open(FONT_FILE);
+                     OutputStream out = new FileOutputStream(temporary)) {
+                    copyLoop(in, out);
+                }
+                moveReplace(temporary, destination);
+            } catch (Exception error) {
+                Log.e(TAG, "font copy failed", error);
+            }
+            runOnUiThread(this::refreshStatus);
+        }, "th07-font").start();
+    }
+
+    private long assetLength(String name) {
+        try (AssetFileDescriptor descriptor = getAssets().openFd(name)) {
+            return descriptor.getLength();
+        } catch (IOException error) {
+            return -1L;
+        }
+    }
+
+    // ---------------------------------------------------------------- UI
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception error) {
+            return "";
+        }
     }
 
     private View buildUi() {
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(0xff0d0d12);
+        outer.setBackgroundColor(0xff101014);
         outer.setPadding(dp(12), dp(12), dp(12), dp(12));
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(0xff0d0d12);
+        scroll.setBackgroundColor(0xff101014);
         outer.addView(scroll, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -166,11 +321,17 @@ public class LauncherActivity extends Activity {
         scroll.addView(root, new ScrollView.LayoutParams(
             ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
 
+        // Language is always the first control and always says "Language", so a
+        // player who cannot read the current locale can still find it.
+        Button language = button(getString(R.string.language_label));
+        language.setOnClickListener(v -> showLanguageDialog());
+        root.addView(language, fullWidth(dp(46)));
+
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.mipmap.ic_launcher);
         LinearLayout.LayoutParams iconParams =
             new LinearLayout.LayoutParams(dp(88), dp(88));
-        iconParams.topMargin = dp(8);
+        iconParams.topMargin = dp(10);
         root.addView(icon, iconParams);
 
         TextView title = new TextView(this);
@@ -196,26 +357,39 @@ public class LauncherActivity extends Activity {
         status.setPadding(dp(10), dp(10), dp(10), dp(10));
         status.setTextIsSelectable(true);
         status.setBackground(cardBackground());
-        root.addView(status, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(status, fullWidth(LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        startButton = new Button(this);
-        startButton.setText(R.string.start_game);
-        startButton.setAllCaps(false);
+        startButton = button(getString(R.string.start_game));
         startButton.setTextSize(18f);
         startButton.setOnClickListener(v -> startGame());
-        LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+        LinearLayout.LayoutParams startParams = fullWidth(dp(56));
         startParams.topMargin = dp(12);
         root.addView(startButton, startParams);
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(true);
         progress.setVisibility(View.GONE);
-        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(6));
+        LinearLayout.LayoutParams progressParams = fullWidth(dp(6));
         progressParams.topMargin = dp(4);
         root.addView(progress, progressParams);
+
+        handedButton = button("");
+        handedButton.setOnClickListener(v -> {
+            setLeftHanded(!isLeftHanded());
+            refreshStatus();
+        });
+        LinearLayout.LayoutParams handedParams = fullWidth(dp(46));
+        handedParams.topMargin = dp(8);
+        root.addView(handedButton, handedParams);
+
+        cheatButton = button("");
+        cheatButton.setOnClickListener(v -> {
+            setCheatMove(!isCheatMove());
+            refreshStatus();
+        });
+        LinearLayout.LayoutParams cheatParams = fullWidth(dp(46));
+        cheatParams.topMargin = dp(6);
+        root.addView(cheatButton, cheatParams);
 
         LinearLayout importCard = new LinearLayout(this);
         importCard.setOrientation(LinearLayout.VERTICAL);
@@ -232,16 +406,21 @@ public class LauncherActivity extends Activity {
         addImportButton(importCard, BGM_FILE, R.string.import_bgm);
         addImportButton(importCard, FONT_FILE, R.string.import_font);
 
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cardParams.topMargin = dp(8);
+        LinearLayout.LayoutParams cardParams = fullWidth(LinearLayout.LayoutParams.WRAP_CONTENT);
+        cardParams.topMargin = dp(10);
         root.addView(importCard, cardParams);
+
+        Button recheck = button(getString(R.string.recheck));
+        recheck.setOnClickListener(v -> refreshStatus());
+        LinearLayout.LayoutParams recheckParams = fullWidth(dp(44));
+        recheckParams.topMargin = dp(6);
+        root.addView(recheck, recheckParams);
 
         TextView help = new TextView(this);
         help.setText(R.string.controls_help);
         help.setTextColor(0xff8f8f9c);
         help.setTextSize(12f);
-        help.setPadding(dp(8), dp(12), dp(8), dp(4));
+        help.setPadding(dp(8), dp(14), dp(8), dp(4));
         root.addView(help);
 
         TextView site = new TextView(this);
@@ -260,29 +439,34 @@ public class LauncherActivity extends Activity {
             } catch (Exception ignored) {
             }
         });
-        root.addView(site, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(site, fullWidth(LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        Button quit = new Button(this);
-        quit.setText(R.string.quit);
-        quit.setAllCaps(false);
+        Button quit = button(getString(R.string.quit));
         quit.setOnClickListener(v -> finish());
-        LinearLayout.LayoutParams quitParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        LinearLayout.LayoutParams quitParams = fullWidth(dp(44));
         quitParams.topMargin = dp(2);
         root.addView(quit, quitParams);
 
         return outer;
     }
 
-    private void addImportButton(LinearLayout card, final String name, int labelId) {
+    private Button button(String label) {
         Button button = new Button(this);
-        button.setText(labelId);
+        button.setText(label);
         button.setAllCaps(false);
         button.setTextSize(14f);
+        return button;
+    }
+
+    private LinearLayout.LayoutParams fullWidth(int height) {
+        return new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, height);
+    }
+
+    private void addImportButton(LinearLayout card, final String name, int labelId) {
+        Button button = button(getString(labelId));
         button.setOnClickListener(v -> pickFile(name));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        LinearLayout.LayoutParams params = fullWidth(dp(44));
         params.topMargin = dp(4);
         card.addView(button, params);
         importButtons.add(button);
@@ -296,13 +480,7 @@ public class LauncherActivity extends Activity {
         return card;
     }
 
-    private String versionName() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Exception error) {
-            return "";
-        }
-    }
+    // ---------------------------------------------------------------- actions
 
     private void startGame() {
         if (!externalDataReady() && !bundledDataReady()) {
@@ -313,6 +491,7 @@ public class LauncherActivity extends Activity {
                 .show();
             return;
         }
+        writeNativeConfig();
         startActivity(new Intent(this, PerfectCherryBlossom.class));
         finish();
     }
@@ -380,12 +559,15 @@ public class LauncherActivity extends Activity {
         File parent = destination.getParentFile();
         if (parent != null) parent.mkdirs();
         try (InputStream in = input; OutputStream out = new FileOutputStream(destination)) {
-            byte[] buffer = new byte[1 << 16];
-            int count;
-            while ((count = in.read(buffer)) > 0) {
-                out.write(buffer, 0, count);
-            }
-            out.flush();
+            copyLoop(in, out);
+        }
+    }
+
+    private void copyLoop(InputStream input, OutputStream output) throws IOException {
+        byte[] buffer = new byte[1 << 16];
+        int count;
+        while ((count = input.read(buffer)) > 0) {
+            output.write(buffer, 0, count);
         }
     }
 
