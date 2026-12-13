@@ -25,6 +25,7 @@ set(SOURCES
     src/GameErrorContext.cpp
     src/GameManager.cpp
     src/GameWindow.cpp
+    src/gbk2utf8.cpp
     src/Gui.cpp
     src/ItemManager.cpp
     src/MainMenu.cpp

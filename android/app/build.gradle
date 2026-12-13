@@ -96,6 +96,11 @@ android {
     lint {
         abortOnError = false
     }
+    androidResources {
+        // Bundled .dat/.ttc must stay uncompressed: the game seeks inside the
+        // archive on every file load, and compressed assets make that very slow.
+        noCompress += ['dat', 'ttc']
+    }
 }
 
 dependencies {

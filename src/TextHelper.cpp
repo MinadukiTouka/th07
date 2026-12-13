@@ -2,9 +2,12 @@
 
 #include <SDL3/SDL_surface.h>
 #include <SDL3_ttf/SDL_ttf.h>
+#include <cstring>
 
 #include "GameErrorContext.hpp"
+#include "PortConfig.hpp"
 #include "Supervisor.hpp"
+#include "gbk2utf8.h"
 #include "graphics/ZunGraphics.hpp"
 #include "inttypes.hpp"
 #include "sj2utf8/sj2utf8.h"
@@ -254,7 +257,9 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
     bool needsFree = false;
     if (!IsUtf8(string))
     {
-        std::string tmp = sj2utf8(string);
+        // Japanese data is Shift-JIS; the Chinese patch stores GBK bytes.
+        std::string tmp = std::strcmp(PortConfig::Language(), "zh") == 0 ? gbk2utf8(string)
+                                                                        : sj2utf8(string);
         if (!tmp.empty())
         {
             convStr = SDL_strdup(tmp.c_str());

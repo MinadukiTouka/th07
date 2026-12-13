@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 - 2026-12-13
+
+- Fix Chinese dialogue mojibake: the Chinese 1.00b data stores text as GBK, not
+  Shift-JIS. `TextHelper` now converts GBK to UTF-8 when the selected data
+  language is Chinese (generated table in `src/gbk2utf8.cpp`).
+- Keep bundled `.dat`/`.ttc` assets uncompressed (`androidResources.noCompress`).
+  The game reopens and seeks inside `th07.dat` for every file, and seeking in a
+  compressed APK asset is O(size); this removes the long startup and the
+  multi-second hitch when a spell card loads.
+
 ## 1.1.0 - 2026-12-13
 
 - License: the port code is now MIT (was CC0-1.0 inherited from the upstream
