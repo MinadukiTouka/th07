@@ -271,7 +271,7 @@ public class LauncherActivity extends Activity {
             text.append(getString(R.string.source_missing));
         }
 
-        if (!externalFileOk(BGM_FILE)) {
+        if (!externalFileOk(BGM_FILE) && !bundledFile(BGM_FILE)) {
             text.append('\n').append(getString(R.string.bgm_missing_note));
         }
         int languageIndex = gameLanguageIndex();
