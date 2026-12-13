@@ -358,10 +358,7 @@ void Touch::FingerUp(const SDL_TouchFingerEvent &f)
         RemoveGameplayFinger(f.fingerID);
         if (IsFinger(g_DialogueHoldFinger, f.fingerID))
         {
-            if (SDL_GetTicks() - g_DialogueHoldFinger.start < 500)
-            {
-                g_DialogueTapPending = true;
-            }
+            g_DialogueTapPending = true;
             ReleaseFinger(&g_DialogueHoldFinger);
         }
         if (IsFinger(g_MoveFinger, f.fingerID))
