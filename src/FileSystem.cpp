@@ -37,6 +37,10 @@ u8 *FileSystem::OpenFile(const char *filepath, i32 isExternalResource)
             filename++;
         }
         fsize = g_Pbg4Archive.GetEntrySize(filename);
+        if (g_Pbg4LanguageArchive.GetEntrySize(filename) != 0)
+        {
+            fsize = g_Pbg4LanguageArchive.GetEntrySize(filename);
+        }
         g_LastFileSize = fsize;
         if (fsize == 0)
         {
@@ -52,7 +56,14 @@ u8 *FileSystem::OpenFile(const char *filepath, i32 isExternalResource)
                 return NULL;
             }
 
-            g_Pbg4Archive.ReadDecompressEntry(filename, buf);
+            if (g_Pbg4LanguageArchive.GetEntrySize(filename) != 0)
+            {
+                g_Pbg4LanguageArchive.ReadDecompressEntry(filename, buf);
+            }
+            else
+            {
+                g_Pbg4Archive.ReadDecompressEntry(filename, buf);
+            }
             return buf;
         }
     }

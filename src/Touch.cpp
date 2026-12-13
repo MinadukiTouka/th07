@@ -12,6 +12,7 @@
 #include "GameManager.hpp"
 #include "GameWindow.hpp"
 #include "Gui.hpp"
+#include "PortConfig.hpp"
 
 struct FingerSlot
 {
@@ -233,29 +234,9 @@ bool Touch::IsCheatMove()
 void Touch::LoadSettings()
 {
     g_SettingsLoaded = true;
-    g_LeftHanded = false;
-    g_CheatMove = false;
-
-    std::string path = FileSystem::GetPrefPath("th07_port.cfg");
-    std::FILE *file = std::fopen(path.c_str(), "r");
-    if (!file)
-    {
-        return;
-    }
-
-    char line[128];
-    while (std::fgets(line, sizeof(line), file))
-    {
-        if (std::strncmp(line, "left_handed=", 12) == 0)
-        {
-            g_LeftHanded = std::atoi(line + 12) != 0;
-        }
-        else if (std::strncmp(line, "cheat_move=", 11) == 0)
-        {
-            g_CheatMove = std::atoi(line + 11) != 0;
-        }
-    }
-    std::fclose(file);
+    PortConfig::Load();
+    g_LeftHanded = PortConfig::LeftHanded();
+    g_CheatMove = PortConfig::CheatMove();
 }
 
 void Touch::CancelTouches()

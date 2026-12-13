@@ -30,6 +30,18 @@
     <string name="data_missing_title">Game data is not ready</string>
     <string name="data_missing_message">Import th07.dat first (thbgm.dat is optional). msgothic.ttc is bundled in this APK.</string>
 
+    <string name="game_language_card">Game data language: %1$s</string>
+    <string name="game_language_title">Game data language</string>
+    <string name="game_lang_jp">Japanese</string>
+    <string name="game_lang_zh">Simplified Chinese</string>
+    <string name="game_lang_en">English</string>
+    <string name="language_pack_missing"> (not installed)</string>
+    <string name="language_status">Language pack: %1$s</string>
+    <string name="language_pack_ready">ready</string>
+    <string name="language_pack_missing_note">missing, the game starts in Japanese</string>
+    <string name="import_zh">Import th07_zh.dat</string>
+    <string name="import_en">Import th07_en.dat</string>
+
     <string name="handedness_card">Touch handedness: %1$s</string>
     <string name="handedness_left">Left</string>
     <string name="handedness_right">Right</string>

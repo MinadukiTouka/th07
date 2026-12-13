@@ -11,6 +11,7 @@
 Pbg4Archive g_UnusedPbg4ArchiveArray[20];
 
 Pbg4Archive g_Pbg4Archive;
+Pbg4Archive g_Pbg4LanguageArchive;
 
 Pbg4Archive::Pbg4Archive()
 {

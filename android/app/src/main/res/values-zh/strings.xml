@@ -30,6 +30,18 @@
     <string name="data_missing_title">游戏数据未就绪</string>
     <string name="data_missing_message">请先导入 th07.dat（thbgm.dat 可缺省）。msgothic.ttc 已内置在 APK 里。</string>
 
+    <string name="game_language_card">游戏数据语言：%1$s</string>
+    <string name="game_language_title">游戏数据语言</string>
+    <string name="game_lang_jp">日本語</string>
+    <string name="game_lang_zh">简体中文</string>
+    <string name="game_lang_en">English</string>
+    <string name="language_pack_missing">（未安装）</string>
+    <string name="language_status">语言包：%1$s</string>
+    <string name="language_pack_ready">已就绪</string>
+    <string name="language_pack_missing_note">缺失，将以日文启动</string>
+    <string name="import_zh">导入 th07_zh.dat</string>
+    <string name="import_en">导入 th07_en.dat</string>
+
     <string name="handedness_card">触屏惯用手：%1$s</string>
     <string name="handedness_left">左手</string>
     <string name="handedness_right">右手</string>

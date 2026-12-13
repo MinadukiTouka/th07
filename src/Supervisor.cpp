@@ -7,6 +7,7 @@
 #include <SDL3_image/SDL_image.h>
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 
 #include "AnmIdx.hpp"
 #include "AnmManager.hpp"
@@ -29,6 +30,7 @@
 #include "dxutil.hpp"
 #include "graphics/ZunGraphics.hpp"
 #include "pbg4/Pbg4Archive.hpp"
+#include "PortConfig.hpp"
 
 ControllerMapping g_ControllerMapping = {0, 1, 2, 4, -1, -1, -1, -1, 3};
 
@@ -398,8 +400,29 @@ ZunResult Supervisor::SetupInput()
 ZunResult Supervisor::LoadGameData()
 {
     char verFile[128];
+    PortConfig::Load();
     if (g_Pbg4Archive.Load(FileSystem::GetBasePath("th07.dat").c_str()))
     {
+        g_Pbg4LanguageArchive.Release();
+        const char *language = PortConfig::Language();
+        const char *pack = NULL;
+        if (strcmp(language, "zh") == 0)
+        {
+            pack = "th07_zh.dat";
+        }
+        else if (strcmp(language, "en") == 0)
+        {
+            pack = "th07_en.dat";
+        }
+        if (pack)
+        {
+            std::string packPath = FileSystem::GetBasePath(pack);
+            if (!g_Pbg4LanguageArchive.Load(packPath.c_str()) &&
+                !g_Pbg4LanguageArchive.Load(pack))
+            {
+                Supervisor::DebugPrint("info : %s not found, falling back to Japanese\n", pack);
+            }
+        }
         sprintf(verFile, "th07_%.4x%c.ver", 256, 98);
         g_Supervisor.version = (char *)FileSystem::OpenFile(verFile, 0);
         g_Supervisor.versionTableSize = g_LastFileSize;
@@ -681,6 +704,7 @@ ZunResult Supervisor::DeletedCallback(Supervisor *arg)
     SAFE_DELETE(g_GameManager.globals);
     SAFE_DELETE(g_GameManager.defaultCfg);
     g_Pbg4Archive.Release();
+    g_Pbg4LanguageArchive.Release();
     if (g_Supervisor.midiTimer)
     {
         StopMidiTimer(g_Supervisor.midiTimer);

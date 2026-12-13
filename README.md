@@ -102,17 +102,25 @@ Move that png from earlier over to `android/app/src/main/res/mipmap-mdpi`.
 Open the `android` folder in Android Studio, and build.
 
 For a redistributable build, pass `-PTH_EXTERNAL_ASSETS` to Gradle. The resulting
-APK contains no game data and no font; players put `th07.dat`, `thbgm.dat` and
-`msgothic.ttc` under
+APK bundles the font and the two translation diff packs but no official game
+data; players put `th07.dat` and `thbgm.dat` under
 `/storage/emulated/0/Android/data/com.zun.th07/files/` before the first launch.
-Without the flag the build bundles the contents of `assets/`, which is only
+Without the flag the build bundles the game data as well, which is only
 acceptable for personal use.
 
 On Android the app opens on a small start screen (the same pattern as the TH08 /
-TH095 ports): it shows the data directory and the status of the three files,
-offers "Import th07.dat / thbgm.dat / msgothic.ttc" through the system document
-picker, and only starts the game once `th07.dat` and `msgothic.ttc` are present
-(or bundled in a full build). Keyboard controls are unchanged.
+TH095 ports): it shows the data directory and the status of the files, offers
+"Import th07.dat / thbgm.dat" through the system document picker, and only
+starts the game once `th07.dat` is present (or bundled in a full build). The
+font is always bundled and copied to the data directory on first launch. The
+start button stays pinned to the bottom of the screen; quitting the game returns
+to this screen instead of closing the app.
+
+Game data language: the Japanese 1.00b `th07.dat` is the base; the Chinese and
+English releases are stored as diff packs (`th07_zh.dat`, `th07_en.dat`, only
+the entries that differ from the base) and both are bundled in the APK. Pick
+the language on the start screen; the archive is read with the base first and
+the diff pack overlaid on top.
 
 ##### iOS
 

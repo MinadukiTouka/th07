@@ -34,3 +34,11 @@
   public APK therefore needs only `th07.dat` (and optionally `thbgm.dat`).
 - Launcher: language switch, handedness and cheat-movement toggles, a "check
   again" button, and the site label is now "官网" / "Official site".
+- Game data language (TH08-style diff packs): Japanese `th07.dat` is the base,
+  `th07_zh.dat` / `th07_en.dat` hold only the entries that differ (40 and 32
+  entries, about 3 MB each). The launcher selects the language and the game
+  overlays the pack at load time; missing packs fall back to Japanese.
+- The font and both translation diff packs are bundled in the public package
+  too; only `th07.dat` / `thbgm.dat` are imported. The start screen keeps a
+  persistent pink start button at the bottom, and quitting the game returns to
+  the start screen instead of closing the app.

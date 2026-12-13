@@ -52,15 +52,19 @@ public class LauncherActivity extends Activity {
     private static final String PREFS = "port";
     private static final String KEY_LEFT_HANDED = "left_handed";
     private static final String KEY_CHEAT_MOVE = "cheat_move";
+    private static final String KEY_GAME_LANGUAGE = "game_language";
     private static final String KEY_UI_LANGUAGE = "ui_language";
     private static final String[] UI_CODES = {"system", "zh", "ja", "en"};
     private static final String[] UI_NAMES = {"跟随系统", "中文", "日本語", "English"};
+    private static final String[] GAME_CODES = {"jp", "zh", "en"};
+    private static final String[] GAME_PACKS = {"", "th07_zh.dat", "th07_en.dat"};
 
     private File dataDirectory;
     private TextView status;
     private Button startButton;
     private Button handedButton;
     private Button cheatButton;
+    private Button gameLanguageButton;
     private ProgressBar progress;
     private final List<Button> importButtons = new ArrayList<>();
     private String pendingImport;
@@ -131,7 +135,8 @@ public class LauncherActivity extends Activity {
 
     private void writeNativeConfig() {
         String text = "left_handed=" + (isLeftHanded() ? 1 : 0) + "\n"
-            + "cheat_move=" + (isCheatMove() ? 1 : 0) + "\n";
+            + "cheat_move=" + (isCheatMove() ? 1 : 0) + "\n"
+            + "language=" + GAME_CODES[gameLanguageIndex()] + "\n";
         if (dataDirectory != null) {
             writeText(new File(dataDirectory, "th07_port.cfg"), text);
         }
@@ -168,6 +173,49 @@ public class LauncherActivity extends Activity {
                 prefs().edit().putString(KEY_UI_LANGUAGE, UI_CODES[which]).apply();
                 dialog.dismiss();
                 recreate();
+            })
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+    }
+
+    private int gameLanguageIndex() {
+        String code = prefs().getString(KEY_GAME_LANGUAGE, "jp");
+        for (int i = 0; i < GAME_CODES.length; i++) {
+            if (GAME_CODES[i].equals(code)) return i;
+        }
+        return 0;
+    }
+
+    private String gameLanguageName(int index) {
+        switch (index) {
+            case 1: return getString(R.string.game_lang_zh);
+            case 2: return getString(R.string.game_lang_en);
+            default: return getString(R.string.game_lang_jp);
+        }
+    }
+
+    private boolean languagePackReady(int index) {
+        if (index == 0) return true;
+        String pack = GAME_PACKS[index];
+        return bundledFile(pack);
+    }
+
+    private void showGameLanguageDialog() {
+        final int current = gameLanguageIndex();
+        String[] labels = new String[GAME_CODES.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = gameLanguageName(i);
+            if (!languagePackReady(i)) {
+                labels[i] = labels[i] + getString(R.string.language_pack_missing);
+            }
+        }
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.game_language_title)
+            .setSingleChoiceItems(labels, current, (dialog, which) -> {
+                prefs().edit().putString(KEY_GAME_LANGUAGE, GAME_CODES[which]).apply();
+                writeNativeConfig();
+                dialog.dismiss();
+                refreshStatus();
             })
             .setNegativeButton(R.string.cancel, null)
             .show();
@@ -226,6 +274,10 @@ public class LauncherActivity extends Activity {
         if (!externalFileOk(BGM_FILE)) {
             text.append('\n').append(getString(R.string.bgm_missing_note));
         }
+        int languageIndex = gameLanguageIndex();
+        text.append('\n').append(getString(R.string.language_status,
+            getString(languagePackReady(languageIndex)
+                ? R.string.language_pack_ready : R.string.language_pack_missing_note)));
 
         status.setText(text.toString());
         boolean ready = externalDataReady() || bundledDataReady();
@@ -236,6 +288,10 @@ public class LauncherActivity extends Activity {
             getString(isLeftHanded() ? R.string.handedness_left : R.string.handedness_right)));
         cheatButton.setText(getString(R.string.cheat_card,
             getString(isCheatMove() ? R.string.cheat_on : R.string.cheat_off)));
+        if (gameLanguageButton != null) {
+            gameLanguageButton.setText(getString(R.string.game_language_card,
+                gameLanguageName(languageIndex)));
+        }
 
         for (Button button : importButtons) {
             button.setEnabled(!importing && dataDirectory != null);
@@ -321,12 +377,6 @@ public class LauncherActivity extends Activity {
         scroll.addView(root, new ScrollView.LayoutParams(
             ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
 
-        // Language is always the first control and always says "Language", so a
-        // player who cannot read the current locale can still find it.
-        Button language = button(getString(R.string.language_label));
-        language.setOnClickListener(v -> showLanguageDialog());
-        root.addView(language, fullWidth(dp(46)));
-
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.mipmap.ic_launcher);
         LinearLayout.LayoutParams iconParams =
@@ -350,6 +400,19 @@ public class LauncherActivity extends Activity {
         subtitle.setPadding(0, dp(4), 0, dp(14));
         root.addView(subtitle);
 
+        // The launcher language sits under the subtitle and always says
+        // "Language", so a player who cannot read the current locale can still
+        // find it.
+        Button language = button(getString(R.string.language_label));
+        language.setOnClickListener(v -> showLanguageDialog());
+        root.addView(language, fullWidth(dp(46)));
+
+        gameLanguageButton = button("");
+        gameLanguageButton.setOnClickListener(v -> showGameLanguageDialog());
+        LinearLayout.LayoutParams gameLanguageParams = fullWidth(dp(46));
+        gameLanguageParams.topMargin = dp(6);
+        root.addView(gameLanguageButton, gameLanguageParams);
+
         status = new TextView(this);
         status.setTextColor(0xffcccccc);
         status.setTextSize(13f);
@@ -358,13 +421,6 @@ public class LauncherActivity extends Activity {
         status.setTextIsSelectable(true);
         status.setBackground(cardBackground());
         root.addView(status, fullWidth(LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        startButton = button(getString(R.string.start_game));
-        startButton.setTextSize(18f);
-        startButton.setOnClickListener(v -> startGame());
-        LinearLayout.LayoutParams startParams = fullWidth(dp(56));
-        startParams.topMargin = dp(12);
-        root.addView(startButton, startParams);
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(true);
@@ -404,7 +460,6 @@ public class LauncherActivity extends Activity {
 
         addImportButton(importCard, DATA_FILE, R.string.import_data);
         addImportButton(importCard, BGM_FILE, R.string.import_bgm);
-        addImportButton(importCard, FONT_FILE, R.string.import_font);
 
         LinearLayout.LayoutParams cardParams = fullWidth(LinearLayout.LayoutParams.WRAP_CONTENT);
         cardParams.topMargin = dp(10);
@@ -447,6 +502,27 @@ public class LauncherActivity extends Activity {
         quitParams.topMargin = dp(2);
         root.addView(quit, quitParams);
 
+        // Persistent bottom start button (TH08-style), pink instead of blue.
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.VERTICAL);
+        bottom.setBackgroundColor(0xff101014);
+        bottom.setPadding(0, dp(8), 0, 0);
+
+        startButton = new Button(this);
+        startButton.setText(R.string.start_game);
+        startButton.setAllCaps(false);
+        startButton.setTextSize(18f);
+        startButton.setTextColor(0xffffffff);
+        GradientDrawable startBackground = new GradientDrawable();
+        startBackground.setColor(0xffe08aa8);
+        startBackground.setCornerRadius(dp(28));
+        startButton.setBackground(startBackground);
+        startButton.setOnClickListener(v -> startGame());
+        bottom.addView(startButton, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(56)));
+
+        outer.addView(bottom, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return outer;
     }
 
@@ -493,7 +569,6 @@ public class LauncherActivity extends Activity {
         }
         writeNativeConfig();
         startActivity(new Intent(this, PerfectCherryBlossom.class));
-        finish();
     }
 
     private void pickFile(String name) {

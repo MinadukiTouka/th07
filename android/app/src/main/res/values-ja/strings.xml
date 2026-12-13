@@ -30,6 +30,18 @@
     <string name="data_missing_title">ゲームデータがありません</string>
     <string name="data_missing_message">先に th07.dat を読み込んでください（thbgm.dat は任意）。msgothic.ttc は APK に同梱されています。</string>
 
+    <string name="game_language_card">ゲームデータの言語：%1$s</string>
+    <string name="game_language_title">ゲームデータの言語</string>
+    <string name="game_lang_jp">日本語</string>
+    <string name="game_lang_zh">簡体字中国語</string>
+    <string name="game_lang_en">English</string>
+    <string name="language_pack_missing">（未導入）</string>
+    <string name="language_status">言語パック：%1$s</string>
+    <string name="language_pack_ready">準備完了</string>
+    <string name="language_pack_missing_note">なし（日本語で起動）</string>
+    <string name="import_zh">th07_zh.dat を読み込む</string>
+    <string name="import_en">th07_en.dat を読み込む</string>
+
     <string name="handedness_card">タッチの利き手：%1$s</string>
     <string name="handedness_left">左</string>
     <string name="handedness_right">右</string>

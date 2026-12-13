@@ -55,3 +55,4 @@ struct Pbg4Archive
     Pbg4File *fileAbstraction;
 };
 extern Pbg4Archive g_Pbg4Archive;
+extern Pbg4Archive g_Pbg4LanguageArchive;
