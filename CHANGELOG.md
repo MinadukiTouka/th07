@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1 - 2026-12-23
+
+- Fix Reimu A's focused bomb homing onto Reimu instead of enemies: resolve the
+  homing target from the live enemy list (nearest boss horizontally, otherwise
+  the lowest enemy), skipping non-hittable and bomb-invisible enemies. Only
+  fall back to the player's position when no targetable enemy is present.
+- versionName 1.1.1, versionCode 10102 (v1.1.0 was 10101).
+
 ## 1.1.0 - 2026-12-13
 
 - License: the port code is now MIT (was CC0-1.0 inherited from the upstream
@@ -49,7 +57,3 @@
   compressed APK asset is O(size); this removes the long startup and the
   multi-second hitch when a spell card loads.
 - Dialogue advances with a normal tap instead of a 500 ms hold.
-- Fix Reimu A's focused bomb homing onto Reimu instead of enemies: resolve the
-  homing target from the live enemy list (nearest boss horizontally, otherwise
-  the lowest enemy), skipping non-hittable and bomb-invisible enemies. Only
-  fall back to the player's position when no targetable enemy is present.
