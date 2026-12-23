@@ -6,6 +6,7 @@
 #include "GameManager.hpp"
 #include "GameWindow.hpp"
 #include "Gui.hpp"
+#include "EnemyManager.hpp"
 #include "Player.hpp"
 #include "Rng.hpp"
 #include "SoundPlayer.hpp"
@@ -273,6 +274,61 @@ void BombData::BombReimuADraw(Player *player)
     }
 }
 
+// Reimu A's focused bomb homes on the same target as her homing amulets: a boss
+// nearest to her horizontally, otherwise the lowest enemy. Player keeps a cache
+// of that point in positionOfLastEnemyHit (filled by EnemyManager and cleared by
+// UpdateUI every frame). When the cache happens to be empty the decompiled bomb
+// falls back to the player's own position, which makes the orbs circle Reimu.
+// Resolve the target from the live enemy list instead, so the focused bomb
+// chases enemies whenever any are targetable and only falls back to the player
+// when the screen is empty.
+static ZunVec3 ReimuAFocusBombTarget(const Player *player)
+{
+    const Enemy *bestBoss = NULL;
+    const Enemy *bestEnemy = NULL;
+    f32 bestBossDx = 0.0f;
+
+    for (i32 i = 0; i < MAX_ENEMIES; i++)
+    {
+        const Enemy *enemy = &g_EnemyManager.enemies[i];
+        if (!enemy->active || !enemy->canDie || !enemy->isHittable ||
+            enemy->hasNoCollision || enemy->invisibleOnBomb)
+        {
+            continue;
+        }
+
+        if (enemy->isBoss)
+        {
+            f32 dx = fabsf(enemy->pos.x - player->pos.x);
+            if (bestBoss == NULL || dx < bestBossDx)
+            {
+                bestBoss = enemy;
+                bestBossDx = dx;
+            }
+        }
+        else if (bestEnemy == NULL || enemy->pos.y > bestEnemy->pos.y)
+        {
+            bestEnemy = enemy;
+        }
+    }
+
+    if (bestBoss)
+    {
+        return bestBoss->pos;
+    }
+    if (bestEnemy)
+    {
+        return bestEnemy->pos;
+    }
+    if (player->positionOfLastEnemyHit.x > -100.0f)
+    {
+        return player->positionOfLastEnemyHit;
+    }
+    // No targetable enemy on screen: the original orb behavior is to drift back
+    // toward the player and explode there.
+    return player->pos;
+}
+
 void BombData::BombReimuACalcFocus(Player *player)
 {
     i32 j;
@@ -350,15 +406,7 @@ void BombData::BombReimuACalcFocus(Player *player)
         {
             if (bombInfo->bombTimer.HasTicked())
             {
-                if (player->positionOfLastEnemyHit.x > -100.0f)
-                {
-                    targetPos = player->positionOfLastEnemyHit;
-                }
-                else
-                {
-                    targetPos = player->pos;
-                }
-
+                targetPos = ReimuAFocusBombTarget(player);
                 tmpFloat2 = targetPos.x - subInfo->pos.x;
                 tmpFloat3 = targetPos.y - subInfo->pos.y;
                 tmpFloat1 =
