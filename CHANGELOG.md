@@ -49,3 +49,7 @@
   compressed APK asset is O(size); this removes the long startup and the
   multi-second hitch when a spell card loads.
 - Dialogue advances with a normal tap instead of a 500 ms hold.
+- Fix Reimu A's focused bomb homing onto Reimu instead of enemies: resolve the
+  homing target from the live enemy list (nearest boss horizontally, otherwise
+  the lowest enemy), skipping non-hittable and bomb-invisible enemies. Only
+  fall back to the player's position when no targetable enemy is present.
