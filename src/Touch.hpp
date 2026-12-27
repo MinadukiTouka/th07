@@ -33,6 +33,9 @@ void SetOverlayButtonsEnabled(bool enabled);
 // Optional escape hatch: allow the gesture policy and the on-screen buttons
 // to run at the same time (default off, i.e. the two schemes are isolated).
 void SetAllowBothControls(bool allow);
+// Whether the on-screen Shot (Z) button is currently enabled/visible. With
+// both schemes on and this button on, the gesture policy's auto-fire is off.
+void SetOverlayShotEnabled(bool enabled);
 // TH15 action mask pushed from the on-screen buttons overlay (TouchButtonOverlay).
 void SetOverlayActions(u32 mask);
 } // namespace Touch

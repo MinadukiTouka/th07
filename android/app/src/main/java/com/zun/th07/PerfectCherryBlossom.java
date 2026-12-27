@@ -50,6 +50,7 @@ public class PerfectCherryBlossom extends SDLActivity {
     private static native void nativeSetTouchButtons(boolean enabled);
     private static native void nativeSetOverlayActions(int mask);
     private static native void nativeSetAllowBothControls(boolean allow);
+    private static native void nativeSetOverlayShotEnabled(boolean enabled);
 
     private Button escButton;
     private Button escMenuButton;
@@ -321,11 +322,27 @@ public class PerfectCherryBlossom extends SDLActivity {
             nativeSetTouchButtons(touchButtons != null && touchButtons.isEnabled());
         } catch (Throwable ignored) {
         }
+        pushOverlayShotEnabled();
     }
 
     private void pushAllowBothControls() {
         try {
             nativeSetAllowBothControls(allowBothControls);
+        } catch (Throwable ignored) {
+        }
+        pushOverlayShotEnabled();
+    }
+
+    /**
+     * Tells native whether the on-screen Z (Shot) button is currently enabled.
+     * With "both control schemes" on and Z enabled, the gesture policy must
+     * not auto-fire (the Z button handles shooting); dragging still moves.
+     */
+    private void pushOverlayShotEnabled() {
+        boolean shot = touchButtons != null && touchButtons.isEnabled()
+            && touchButtons.control(TouchButtons.SHOT).visible;
+        try {
+            nativeSetOverlayShotEnabled(shot);
         } catch (Throwable ignored) {
         }
     }
@@ -609,6 +626,7 @@ public class PerfectCherryBlossom extends SDLActivity {
         reset.setOnClickListener(v -> {
             touchButtons.resetLayout();
             touchButtons.save();
+            pushOverlayShotEnabled();
             if (touchOverlay != null) touchOverlay.invalidate();
             syncTouchOverlay();
             showTouchScreen();
@@ -627,6 +645,7 @@ public class PerfectCherryBlossom extends SDLActivity {
             row.setOnClickListener(v -> {
                 touchButtons.toggleVisible(index);
                 touchButtons.save();
+                pushOverlayShotEnabled();
                 if (touchOverlay != null) touchOverlay.invalidate();
                 syncTouchOverlay();
                 showTouchScreen();
@@ -759,6 +778,7 @@ public class PerfectCherryBlossom extends SDLActivity {
             default: return;
         }
         touchButtons.save();
+        pushOverlayShotEnabled();
         touchOverlay.invalidate();
         updateTouchEditorStatus();
     }

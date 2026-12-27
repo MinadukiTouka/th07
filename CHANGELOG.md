@@ -29,6 +29,14 @@
   gesture policy, and both contribute to the same frame's input. Stored in the
   `port` prefs as `touch_allow_both` and pushed to native through
   `nativeSetAllowBothControls`.
+- Android: with **both control schemes on** and the on-screen **Z (Shot)**
+  button enabled/shown, the gesture scheme's auto-fire is disabled: dragging on
+  the surface still moves/focuses (and menus/dialogue gestures still work), but
+  holding a surface finger no longer shoots; shooting comes from the on-screen
+  Z button (or other keys). Java computes this from the touch main switch plus
+  `TouchButtons.SHOT.visible` and pushes it via
+  `nativeSetOverlayShotEnabled`; hiding the Z button or turning "both" off
+  restores gesture auto-fire.
 - Android: frame pacing switched from the software 60 fps sleep to real vsync:
   the GL swap interval is 1 on Android, and the activity asks the panel for a
   60 Hz mode (`preferredDisplayModeId`, plus `Surface.setFrameRate` at 60 Hz on

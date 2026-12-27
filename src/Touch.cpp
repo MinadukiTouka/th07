@@ -48,6 +48,10 @@ std::atomic<bool> g_OverlayButtons{false};
 // policy keeps running alongside the buttons (fingers on the buttons are
 // consumed by the Java overlay; fingers on the SDL surface drive gestures).
 std::atomic<bool> g_AllowBothControls{false};
+// Whether the on-screen Shot (Z) button is currently shown/enabled. When both
+// control schemes are on together and this Z button is enabled, the gesture
+// policy must not auto-fire (Z shooting is the on-screen button's job then).
+std::atomic<bool> g_OverlayShotEnabled{false};
 // TH15 bit layout pushed from Java TouchButtonOverlay.current mask
 // (Shot 1, Bomb 2, Focus 8, Up 0x10, Down 0x20, Left 0x40, Right 0x80,
 // Pause 0x100, Skip 0x200, Confirm 0x80000).
@@ -260,6 +264,11 @@ void Touch::SetAllowBothControls(bool allow)
     g_AllowBothControls.store(allow, std::memory_order_release);
 }
 
+void Touch::SetOverlayShotEnabled(bool enabled)
+{
+    g_OverlayShotEnabled.store(enabled, std::memory_order_release);
+}
+
 void Touch::SetOverlayActions(u32 mask)
 {
     g_OverlayActions.store(mask, std::memory_order_release);
@@ -379,7 +388,11 @@ u16 Touch::GetButtonBits()
 
     const bool shift = ShiftHeld();
     const bool slow = g_Fingers.size() > 1 || shift;
-    const bool firing = !g_Fingers.empty() || now < g_FireUntil;
+    // Both schemes on + the on-screen Z (Shot) button enabled: the gesture
+    // scheme must not auto-fire. Dragging still moves; Z is the shot button.
+    const bool overlayShot = g_OverlayShotEnabled.load(std::memory_order_acquire);
+    const bool suppressGestureFire = overlay && allowBoth && overlayShot;
+    const bool firing = !suppressGestureFire && (!g_Fingers.empty() || now < g_FireUntil);
     g_Gestures.controls(firing, slow, g_BombSerial, 0, 0.0f, 0.0f);
 
     const bool *keyState = SDL_GetKeyboardState(nullptr);
@@ -466,5 +479,12 @@ Java_com_zun_th07_PerfectCherryBlossom_nativeSetAllowBothControls(JNIEnv *, jcla
                                                                   jboolean allow)
 {
     Touch::SetAllowBothControls(allow != 0);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th07_PerfectCherryBlossom_nativeSetOverlayShotEnabled(JNIEnv *, jclass,
+                                                                   jboolean enabled)
+{
+    Touch::SetOverlayShotEnabled(enabled != 0);
 }
 #endif

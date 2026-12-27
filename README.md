@@ -173,6 +173,10 @@ The touch settings page has an opt-in switch "Allow both control schemes"
 (OFF by default): when it is on, enabling the on-screen buttons keeps the TH10
 gesture system active as well, so the canvas buttons and surface gestures work
 side by side.
+If that switch is on and the on-screen Z (Shot) button is enabled/shown, the
+gesture scheme's auto-fire is turned off: dragging on the surface still moves,
+but holding a finger there no longer shoots — use the Z button for shooting.
+Hiding the Z button (or turning the both-schemes switch off) restores auto-fire.
 
 Frame pacing uses real vsync: Android requests a 60 Hz display mode
 (`preferredDisplayModeId` plus `Surface.setFrameRate(60, FIXED_SOURCE)`) and the
