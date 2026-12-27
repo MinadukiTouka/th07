@@ -71,6 +71,13 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     private TextView touchEditSelection;
     private Button touchEditHideButton;
 
+    // Additional v1.2.0 feature: physical keyboard / controller button remap.
+    private PortKeyMap keyMap;
+    private int capturingAction = -1;
+    private boolean physicalScreen;
+    private TextView portKeysStatus;
+    private Button[] keyButtons;
+
     @Override
     protected void attachBaseContext(Context base) {
         // Follow the launcher's UI language ("Language" on the start screen).
@@ -94,6 +101,7 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         touchLayout = new TouchLayout(this, isLeftHanded());
         touchButtonsEnabled = getSharedPreferences(PREFS, MODE_PRIVATE)
             .getBoolean(KEY_TOUCH_BUTTONS, false);
+        keyMap = new PortKeyMap(this);
         escButtonHoldRunnable = () -> {
             if (escButtonHeld && !portMenuOpen) {
                 escButtonLongPressed = true;
@@ -359,6 +367,16 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         final int action = event.getAction();
 
         if (portMenuOpen) {
+            if (capturingAction >= 0) {
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    if (action == KeyEvent.ACTION_DOWN) handlePortMenuBack();
+                    return true;
+                }
+                if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                    onCapturedKey(keyCode);
+                }
+                return true;
+            }
             if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                 if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) {
                     handlePortMenuBack();
@@ -389,6 +407,18 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
             }
             return true;
         }
+        // Physical key remapping: feed SDL the action's canonical keycode.
+        int canonical = keyMap.canonicalForKey(keyCode);
+        if (canonical != 0 && canonical != keyCode) {
+            KeyEvent mapped = new KeyEvent(event.getDownTime(), event.getEventTime(), action,
+                canonical, event.getRepeatCount(), event.getMetaState(), event.getDeviceId(),
+                event.getScanCode(), event.getFlags(), event.getSource());
+            return super.dispatchKeyEvent(mapped);
+        }
+        if (canonical == 0 && keyMap.isReplacedDefault(keyCode)) {
+            // The action was rebound: its old default must not reach SDL.
+            return true;
+        }
         return super.dispatchKeyEvent(event);
     }
 
@@ -409,6 +439,10 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         }
         portMenuOpen = true;
         touchScreen = false;
+        physicalScreen = false;
+        capturingAction = -1;
+        portKeysStatus = null;
+        keyButtons = null;
         if (touchControls != null) {
             touchControls.setVisibility(View.GONE);
         }
@@ -435,7 +469,11 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
             finishTouchEditor();
             return;
         }
+        capturingAction = -1;
         touchScreen = false;
+        physicalScreen = false;
+        portKeysStatus = null;
+        keyButtons = null;
         if (portMenuOverlay != null && mLayout != null) {
             mLayout.removeView(portMenuOverlay);
         }
@@ -453,11 +491,17 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     }
 
     private void handlePortMenuBack() {
+        if (capturingAction >= 0) {
+            capturingAction = -1;
+            if (portKeysStatus != null) portKeysStatus.setText("");
+            refreshKeyButtons();
+            return;
+        }
         if (editingTouch) {
             finishTouchEditor();
             return;
         }
-        if (touchScreen) {
+        if (touchScreen || physicalScreen) {
             showPortMenuMain();
             return;
         }
@@ -466,6 +510,10 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
 
     private void showPortMenuMain() {
         touchScreen = false;
+        physicalScreen = false;
+        capturingAction = -1;
+        portKeysStatus = null;
+        keyButtons = null;
         if (portMenuOverlay == null) {
             return;
         }
@@ -484,6 +532,11 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         Button touch = makeButton(getString(R.string.port_menu_keys), false);
         touch.setOnClickListener(v -> showTouchScreen());
         content.addView(touch);
+        content.addView(spacer(dp(4)));
+
+        Button physical = makeButton(getString(R.string.port_menu_physical), false);
+        physical.setOnClickListener(v -> showPhysicalKeysScreen());
+        content.addView(physical);
         content.addView(spacer(dp(12)));
 
         content.addView(makeHint(getString(R.string.port_menu_hint)));
@@ -495,6 +548,10 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     /** Port menu page for the optional on-screen touch buttons. */
     private void showTouchScreen() {
         touchScreen = true;
+        physicalScreen = false;
+        capturingAction = -1;
+        portKeysStatus = null;
+        keyButtons = null;
         if (portMenuOverlay == null) {
             return;
         }
@@ -678,6 +735,101 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         button.setMinimumHeight(dp(34));
         button.setPadding(dp(9), dp(4), dp(9), dp(4));
         return button;
+    }
+
+    // -------------------------------------- physical keyboard / pad remapping
+
+    private void onCapturedKey(int keyCode) {
+        if (capturingAction < 0) {
+            return;
+        }
+        if (!PortKeyMap.isBindable(keyCode)) {
+            if (portKeysStatus != null) portKeysStatus.setText(R.string.port_keys_waiting);
+            return;
+        }
+        int action = capturingAction;
+        int conflict = keyMap.bind(action, keyCode);
+        if (conflict >= 0) {
+            if (portKeysStatus != null) {
+                portKeysStatus.setText(getString(R.string.port_keys_duplicate,
+                    getString(PortKeyMap.LABEL_RES[conflict])));
+            }
+            return;
+        }
+        capturingAction = -1;
+        if (portKeysStatus != null) portKeysStatus.setText("");
+        refreshKeyButtons();
+    }
+
+    private void showPhysicalKeysScreen() {
+        touchScreen = false;
+        physicalScreen = true;
+        capturingAction = -1;
+        if (portMenuOverlay == null) {
+            return;
+        }
+        portMenuOverlay.removeAllViews();
+
+        LinearLayout content = newPanelContent();
+        content.addView(makeTitle(getString(R.string.port_physical_title), 20));
+        content.addView(makeHint(getString(R.string.port_physical_hint)));
+        content.addView(spacer(dp(6)));
+
+        portKeysStatus = makeHint("");
+        portKeysStatus.setTextColor(0xFFFFD27A);
+        content.addView(portKeysStatus);
+        content.addView(spacer(dp(4)));
+
+        keyButtons = new Button[PortKeyMap.COUNT];
+        for (int i = 0; i < PortKeyMap.COUNT; i++) {
+            final int action = i;
+            Button row = makeButton("", false);
+            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+            row.setOnClickListener(v -> startCapture(action));
+            keyButtons[i] = row;
+            content.addView(row);
+        }
+        refreshKeyButtons();
+
+        content.addView(spacer(dp(4)));
+        Button reset = makeButton(getString(R.string.port_keys_reset), false);
+        reset.setOnClickListener(v -> {
+            keyMap.resetDefaults();
+            capturingAction = -1;
+            if (portKeysStatus != null) portKeysStatus.setText("");
+            refreshKeyButtons();
+        });
+        content.addView(reset);
+
+        Button back = makeButton(getString(R.string.port_keys_back), true);
+        back.setOnClickListener(v -> {
+            capturingAction = -1;
+            showPortMenuMain();
+        });
+        content.addView(back);
+        addPortMenuPanel(content);
+    }
+
+    private void startCapture(int action) {
+        capturingAction = action;
+        if (portKeysStatus != null) {
+            portKeysStatus.setText(R.string.port_keys_waiting);
+        }
+        refreshKeyButtons();
+    }
+
+    private void refreshKeyButtons() {
+        if (keyButtons == null) {
+            return;
+        }
+        for (int i = 0; i < PortKeyMap.COUNT; i++) {
+            if (keyButtons[i] == null) continue;
+            String actionName = getString(PortKeyMap.LABEL_RES[i]);
+            String value = i == capturingAction
+                ? getString(R.string.port_keys_waiting)
+                : PortKeyMap.keyLabel(keyMap.keyFor(i));
+            keyButtons[i].setText(getString(R.string.port_keys_row, actionName, value));
+        }
     }
 
     // ------------------------------------------------------------ UI helpers

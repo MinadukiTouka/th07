@@ -99,4 +99,7 @@
     <string name="touch_ctl_skip">Skip</string>
     <string name="touch_ctl_pause">Pause</string>
     <string name="touch_ctl_menu">Menu</string>
+    <string name="port_menu_physical">Physical keys</string>
+    <string name="port_physical_title">Physical button mapping</string>
+    <string name="port_physical_hint">Tap an action, then press a keyboard key or controller button.</string>
 </resources>

@@ -156,6 +156,11 @@ Menu opens the port menu directly. Customize layout there by dragging a button,
 then resizing, changing its opacity or hiding/showing it; defaults can be
 restored and everything is saved. Short Esc still pauses/goes back as usual.
 
+The port menu's Physical keys page keeps the extra keyboard/controller remap:
+bind Shoot, Bomb, Focus, Pause, Skip or a direction to a keyboard key or pad
+button; old defaults of a rebound action stop acting and defaults can be
+restored.
+
 Touch-drag movement is also written to a port-only `.rpyv` sidecar next to the
 replay (the same approach as the TH08 and TH10 ports). The `.rpy` file keeps the
 original format and additionally records 8-way direction bits, so it still

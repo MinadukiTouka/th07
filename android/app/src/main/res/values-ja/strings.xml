@@ -99,4 +99,7 @@
     <string name="touch_ctl_skip">スキップ</string>
     <string name="touch_ctl_pause">ポーズ</string>
     <string name="touch_ctl_menu">メニュー</string>
+    <string name="port_menu_physical">物理ボタン</string>
+    <string name="port_physical_title">物理ボタン設定</string>
+    <string name="port_physical_hint">項目をタップしてから、キーボードのキーかコントローラーのボタンを押してください。</string>
 </resources>

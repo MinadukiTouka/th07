@@ -14,6 +14,11 @@
   select, then resize / change opacity / hide or show, with restore defaults.
   Layout is saved in the port prefs. The port menu follows the launcher UI
   language (en / zh / ja).
+- Android: physical **keyboard / controller button remapping** (kept as an
+  additional v1.2.0 feature): the port menu's Physical keys page binds Shoot,
+  Bomb, Focus, Pause, Skip and the four directions to a keyboard key or pad
+  button; a rebound action's old default keys stop acting (short Esc still
+  pauses/goes back) and defaults can be restored.
 - End of every stage: an explicit release sweep covers the stage-owned ANM
   slots (background, stage enemies/effects/text/faces), drops the finished
   stage's preloaded BGM buffers, and asks the Android allocator to return free
