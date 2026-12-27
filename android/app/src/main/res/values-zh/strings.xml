@@ -85,6 +85,7 @@
 
     <string name="port_touch_on">开启</string>
     <string name="port_touch_off">关闭</string>
+    <string name="port_touch_both">同时启用两种操纵方案</string>
     <string name="port_touch_edit">编辑按键与布局…</string>
     <string name="port_touch_edit_hint">点选一个按键后拖动可改变位置；用下方按钮调整大小、透明度和显示状态。隐藏的按键会以淡轮廓显示，仍可选中编辑。</string>
     <string name="port_touch_done">完成</string>

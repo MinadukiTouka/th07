@@ -30,6 +30,9 @@ void CancelTouches();
 // The optional on-screen buttons and the gesture system are alternatives:
 // while the buttons are enabled the TH10 gesture policy is switched off.
 void SetOverlayButtonsEnabled(bool enabled);
+// Optional escape hatch: allow the gesture policy and the on-screen buttons
+// to run at the same time (default off, i.e. the two schemes are isolated).
+void SetAllowBothControls(bool allow);
 // TH15 action mask pushed from the on-screen buttons overlay (TouchButtonOverlay).
 void SetOverlayActions(u32 mask);
 } // namespace Touch

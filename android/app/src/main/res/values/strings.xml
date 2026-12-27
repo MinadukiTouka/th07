@@ -85,6 +85,7 @@
 
     <string name="port_touch_on">on</string>
     <string name="port_touch_off">off</string>
+    <string name="port_touch_both">Allow both control schemes</string>
     <string name="port_touch_edit">Edit buttons and layout…</string>
     <string name="port_touch_edit_hint">Tap a button and drag to move it. The bar below changes its size, opacity and visibility. Hidden buttons remain as dim outlines and can still be selected.</string>
     <string name="port_touch_done">Done</string>

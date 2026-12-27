@@ -43,6 +43,11 @@ bool g_SettingsLoaded = false;
 // enabled (port menu -> Touch controls layout) every finger event on the SDL
 // surface is ignored and the gesture policy is switched off completely.
 std::atomic<bool> g_OverlayButtons{false};
+// "Enable both control schemes": when false (default) the gesture system is
+// switched off while the on-screen buttons are enabled. When true the gesture
+// policy keeps running alongside the buttons (fingers on the buttons are
+// consumed by the Java overlay; fingers on the SDL surface drive gestures).
+std::atomic<bool> g_AllowBothControls{false};
 // TH15 bit layout pushed from Java TouchButtonOverlay.current mask
 // (Shot 1, Bomb 2, Focus 8, Up 0x10, Down 0x20, Left 0x40, Right 0x80,
 // Pause 0x100, Skip 0x200, Confirm 0x80000).
@@ -250,6 +255,11 @@ void Touch::SetOverlayButtonsEnabled(bool enabled)
     g_OverlayButtons.store(enabled, std::memory_order_release);
 }
 
+void Touch::SetAllowBothControls(bool allow)
+{
+    g_AllowBothControls.store(allow, std::memory_order_release);
+}
+
 void Touch::SetOverlayActions(u32 mask)
 {
     g_OverlayActions.store(mask, std::memory_order_release);
@@ -267,7 +277,8 @@ void Touch::CancelTouches()
 
 void Touch::FingerDown(const SDL_TouchFingerEvent &f)
 {
-    if (g_OverlayButtons.load(std::memory_order_acquire))
+    if (g_OverlayButtons.load(std::memory_order_acquire) &&
+        !g_AllowBothControls.load(std::memory_order_acquire))
     {
         return;
     }
@@ -301,7 +312,8 @@ void Touch::FingerDown(const SDL_TouchFingerEvent &f)
 
 void Touch::FingerUp(const SDL_TouchFingerEvent &f)
 {
-    if (g_OverlayButtons.load(std::memory_order_acquire))
+    if (g_OverlayButtons.load(std::memory_order_acquire) &&
+        !g_AllowBothControls.load(std::memory_order_acquire))
     {
         return;
     }
@@ -323,7 +335,8 @@ void Touch::FingerUp(const SDL_TouchFingerEvent &f)
 
 void Touch::FingerMotion(const SDL_TouchFingerEvent &f)
 {
-    if (g_OverlayButtons.load(std::memory_order_acquire))
+    if (g_OverlayButtons.load(std::memory_order_acquire) &&
+        !g_AllowBothControls.load(std::memory_order_acquire))
     {
         return;
     }
@@ -340,11 +353,12 @@ void Touch::FingerMotion(const SDL_TouchFingerEvent &f)
 u16 Touch::GetButtonBits()
 {
     const bool overlay = g_OverlayButtons.load(std::memory_order_acquire);
+    const bool allowBoth = g_AllowBothControls.load(std::memory_order_acquire);
     const u64 now = SDL_GetTicks();
 
     g_BombedWithTouch = false;
 
-    if (overlay)
+    if (overlay && !allowBoth)
     {
         // On-screen buttons own the touch input: no gesture actions at all.
         g_Gestures.enabled = false;
@@ -445,5 +459,12 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_zun_th07_PerfectCherryBlossom_nativeSetOverlayActions(JNIEnv *, jclass, jint mask)
 {
     Touch::SetOverlayActions((u32)mask);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th07_PerfectCherryBlossom_nativeSetAllowBothControls(JNIEnv *, jclass,
+                                                                  jboolean allow)
+{
+    Touch::SetAllowBothControls(allow != 0);
 }
 #endif

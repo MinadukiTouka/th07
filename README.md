@@ -169,6 +169,10 @@ customizable). Short Esc still pauses/goes back as usual.
 completely** (no drag movement, menu swipes, second-finger focus, black-bar bomb,
 dialogue tap/hold or four-finger Esc); only those buttons, the joystick and the
 fixed corner Esc/≡ pair act on touch. Turn the buttons off to get gestures back.
+The touch settings page has an opt-in switch "Allow both control schemes"
+(OFF by default): when it is on, enabling the on-screen buttons keeps the TH10
+gesture system active as well, so the canvas buttons and surface gestures work
+side by side.
 
 Frame pacing uses real vsync: Android requests a 60 Hz display mode
 (`preferredDisplayModeId` plus `Surface.setFrameRate(60, FIXED_SOURCE)`) and the

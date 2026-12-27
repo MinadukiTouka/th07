@@ -45,9 +45,11 @@ public class PerfectCherryBlossom extends SDLActivity {
     private static final String PREFS = "port";
     private static final String KEY_LEFT_HANDED = "left_handed";
     private static final String KEY_UI_LANGUAGE = "ui_language";
+    private static final String KEY_ALLOW_BOTH = "touch_allow_both";
     private static native void nativeSetPortMenu(boolean open);
     private static native void nativeSetTouchButtons(boolean enabled);
     private static native void nativeSetOverlayActions(int mask);
+    private static native void nativeSetAllowBothControls(boolean allow);
 
     private Button escButton;
     private Button escMenuButton;
@@ -65,6 +67,9 @@ public class PerfectCherryBlossom extends SDLActivity {
     private boolean touchEditing;
     private LinearLayout touchEditPanel;
     private TextView touchEditStatus;
+    // Off by default: the buttons and the TH10 gesture system are isolated.
+    // When on (port menu toggle) both schemes stay active at the same time.
+    private boolean allowBothControls;
 
     // Additional v1.2.0 feature: physical keyboard / controller button remap.
     private PortKeyMap keyMap;
@@ -94,6 +99,8 @@ public class PerfectCherryBlossom extends SDLActivity {
         super.onCreate(state);
         handler = new Handler(Looper.getMainLooper());
         touchButtons = new TouchButtons(this);
+        allowBothControls = getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_ALLOW_BOTH, false);
         keyMap = new PortKeyMap(this);
         addEscOverlay();
         syncTouchOverlay();
@@ -106,8 +113,11 @@ public class PerfectCherryBlossom extends SDLActivity {
         if (touchButtons != null) {
             touchButtons.reload();
         }
+        allowBothControls = getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_ALLOW_BOTH, false);
         placeEscOverlay();
         pushTouchButtonsEnabled();
+        pushAllowBothControls();
         syncTouchOverlay();
         requestDisplayRefreshRate();
     }
@@ -309,6 +319,13 @@ public class PerfectCherryBlossom extends SDLActivity {
             // On-screen buttons and the TH10 gesture system are mutually
             // exclusive: enabling the buttons switches gestures off natively.
             nativeSetTouchButtons(touchButtons != null && touchButtons.isEnabled());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void pushAllowBothControls() {
+        try {
+            nativeSetAllowBothControls(allowBothControls);
         } catch (Throwable ignored) {
         }
     }
@@ -566,6 +583,21 @@ public class PerfectCherryBlossom extends SDLActivity {
             showTouchScreen();
         });
         content.addView(toggle);
+        content.addView(spacer(pt(4)));
+
+        // Optional escape hatch, OFF by default: keep the two control schemes
+        // isolated unless the player explicitly asks for both at once.
+        Button both = makeButton(getString(R.string.port_touch_both) + ": "
+            + getString(allowBothControls ? R.string.port_touch_on : R.string.port_touch_off),
+            allowBothControls);
+        both.setOnClickListener(v -> {
+            allowBothControls = !allowBothControls;
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putBoolean(KEY_ALLOW_BOTH, allowBothControls).apply();
+            pushAllowBothControls();
+            showTouchScreen();
+        });
+        content.addView(both);
         content.addView(spacer(pt(4)));
 
         Button edit = makeButton(getString(R.string.port_touch_edit), false);

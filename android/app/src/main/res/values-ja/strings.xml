@@ -85,6 +85,7 @@
 
     <string name="port_touch_on">オン</string>
     <string name="port_touch_off">オフ</string>
+    <string name="port_touch_both">2 つの操作方式を同時に有効にする</string>
     <string name="port_touch_edit">ボタンと配置を編集…</string>
     <string name="port_touch_edit_hint">ボタンを選んでドラッグすると移動できます。下のボタンで大きさ・透明度・表示を調整します。非表示のボタンも薄い輪郭で表示され、選んで編集できます。</string>
     <string name="port_touch_done">完了</string>

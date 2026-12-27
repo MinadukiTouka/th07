@@ -21,6 +21,14 @@
   drag movement, menu swipes, second-finger focus, black-bar bomb, dialogue
   gesture or four-finger Esc. Only the on-screen buttons and the fixed corner
   Esc/≡ pair act on touch. Turning the buttons off restores gestures.
+- Android: new port-menu button **"Allow both control schemes"**
+  (`同时启用两种操纵方案`), OFF by default. While off, the on-screen buttons and
+  the TH10 gesture system stay isolated exactly as above. While on, enabling
+  the on-screen buttons no longer switches the gesture policy off: fingers on
+  the canvas buttons drive the buttons, fingers on the SDL surface drive the
+  gesture policy, and both contribute to the same frame's input. Stored in the
+  `port` prefs as `touch_allow_both` and pushed to native through
+  `nativeSetAllowBothControls`.
 - Android: frame pacing switched from the software 60 fps sleep to real vsync:
   the GL swap interval is 1 on Android, and the activity asks the panel for a
   60 Hz mode (`preferredDisplayModeId`, plus `Surface.setFrameRate` at 60 Hz on
