@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "AnmVm.hpp"
+#include "AnmIdx.hpp"
 #include "FileSystem.hpp"
 #include "GameErrorContext.hpp"
 #include "GameWindow.hpp"
@@ -496,6 +497,28 @@ void AnmManager::ReleaseAnm(i32 anmIdx)
         this->currentVertexShader = 0;
         this->currentTexture = 0;
         this->anmFiles[anmIdx].childCount = 0;
+    }
+}
+
+// End-of-stage safety pass: release every ANM slot owned by a stage
+// (backgrounds, stage enemies, stage effects, stage text/faces). The managers'
+// DeletedCallbacks already release these; calling ReleaseAnm again on a slot
+// that was already freed is a no-op, and this makes sure no stage texture/CPU
+// image buffer survives the transition even if a stage-owned load was added
+// without a matching release.
+void AnmManager::ReleaseStageAnms()
+{
+    const i32 stageSlots[] = {
+        ANM_FILE_STAGE_BG,      ANM_FILE_STAGE4_BG2,    ANM_FILE_STAGE4_BG3,
+        ANM_FILE_STAGE4_BG4,    ANM_FILE_STAGE4_BG5,    ANM_FILE_ENEMY,
+        ANM_FILE_ENEMY2,        ANM_FILE_EFFECTS,       ANM_FILE_EFFECTS2,
+        ANM_FILE_EFFECTS3_0,    ANM_FILE_EFFECTS3_1,    ANM_FILE_STAGE_TEXT,
+        ANM_FILE_FACE_STAGE,    ANM_FILE_FACE_STAGE_1,  ANM_FILE_FACE_STAGE_2,
+        ANM_FILE_FACE_STAGE_3,
+    };
+    for (i32 i = 0; i < (i32)(sizeof(stageSlots) / sizeof(stageSlots[0])); i++)
+    {
+        ReleaseAnm(stageSlots[i]);
     }
 }
 

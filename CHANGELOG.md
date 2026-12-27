@@ -12,6 +12,11 @@
   (short Esc still pauses/goes back). Bindings are saved in the port prefs and
   can be restored to the defaults. The overlay follows the launcher UI language
   (en / zh / ja).
+- End of every stage: an explicit release sweep covers the stage-owned ANM
+  slots (background, stage enemies/effects/text/faces), drops the finished
+  stage's preloaded BGM buffers, and asks the Android allocator to return free
+  pages (`mallopt(M_PURGE)` when available). The replay-motion sidecar vectors
+  release their capacity when the run ends and its replay has been handled.
 - Planned versionName 1.2.0 / versionCode 10200.
 
 ## 1.1.1 - 2026-12-23

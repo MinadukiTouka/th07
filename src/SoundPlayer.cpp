@@ -689,6 +689,23 @@ void SoundPlayer::ResumeAfterPortMenu()
     }
 }
 
+// Called at the end of every stage, after StopAudio() and the audio queue were
+// drained (the current BGM has been stopped and its ma_sound released). The
+// streamed WAV preload buffers of the finished stage are no longer needed;
+// the next stage's LoadAudio() reloads its own. This keeps several MB from
+// staying resident between stages (and particularly after the final stage).
+void SoundPlayer::ReleaseStageAudio()
+{
+    for (i32 i = 0; i < ARRAY_SIZE_SIGNED(this->bgmPreloadData); i++)
+    {
+        SAFE_FREE(this->bgmPreloadData[i]);
+        this->bgmPreloadDataCursor[i] = NULL;
+        this->bgmPreloadFmtData[i] = NULL;
+        this->bgmPreloadAllocSizes[i] = 0;
+        this->bgmFileNames[i][0] = '\0';
+    }
+}
+
 ZunResult SoundPlayer::InitSoundBuffers()
 {
     i32 i;

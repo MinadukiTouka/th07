@@ -119,6 +119,7 @@ struct SoundPlayer
     void StopBGM();
     void SuspendForPortMenu();
     void ResumeAfterPortMenu();
+    void ReleaseStageAudio();
 
     void FadeOut(f32 duration)
     {

@@ -1,6 +1,9 @@
 #include "GameManager.hpp"
 
 #include <cstdio>
+#ifdef __ANDROID__
+#include <dlfcn.h>
+#endif
 
 #include "AnmIdx.hpp"
 #include "AnmManager.hpp"
@@ -25,6 +28,28 @@
 i32 g_RankArray[6][3] = {
     {16, 12, 20}, {16, 10, 32}, {16, 10, 32}, {16, 10, 32}, {16, 15, 16}, {16, 15, 16},
 };
+
+// Ask bionic's allocator to hand pages freed at the end of a stage back to the
+// OS. mallopt(M_PURGE) is API 26+ / not present in older allocators, so resolve
+// it at runtime and treat a missing or unsupported option as a no-op.
+static void TrimHeapAfterStage()
+{
+#ifdef __ANDROID__
+    typedef int (*MalloptFn)(int, int);
+    static MalloptFn malloptFn = NULL;
+    static bool resolved = false;
+    if (!resolved)
+    {
+        resolved = true;
+        malloptFn = (MalloptFn)dlsym(RTLD_DEFAULT, "mallopt");
+    }
+    if (malloptFn)
+    {
+        constexpr int kBionicPurge = -101; // M_PURGE
+        malloptFn(kBionicPurge, 0);
+    }
+#endif
+}
 
 // ZUN name: Stg
 // GLOBAL: TH07 0x00626270
@@ -814,6 +839,14 @@ ZunResult GameManager::DeletedCallback(GameManager *arg)
     EffectManager::CutChain();
     Gui::CutChain();
     ReplayManager::StopRecording();
+    // End of a stage (or of the run): the managers above released their
+    // resources through their DeletedCallbacks. Sweep the stage-owned ANM
+    // slots once more, drop the finished stage's preloaded BGM buffers, and
+    // return the freed heap pages to the OS before the next stage loads its
+    // own textures and audio.
+    g_AnmManager->ReleaseStageAnms();
+    g_SoundPlayer.ReleaseStageAudio();
+    TrimHeapAfterStage();
     if (!g_GameManager.replay)
     {
         g_Supervisor.UpdateTime();

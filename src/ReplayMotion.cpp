@@ -62,6 +62,18 @@ void Reset()
     g_PlayCursor = 0;
 }
 
+// End of a run / leaving playback: Reset() only clears the vectors' sizes, so
+// their capacity (the largest stage recording) would stay resident until the
+// next run. Swap with empty vectors to actually free that memory.
+void ReleaseMemory()
+{
+    Reset();
+    for (i32 i = 0; i < STAGE_COUNT; i++)
+    {
+        std::vector<MotionFrame>().swap(g_Frames[i]);
+    }
+}
+
 void BeginRecording()
 {
     Reset();

@@ -25,6 +25,7 @@ inline i32 MapStage(i32 currentStage)
 }
 
 void Reset();
+void ReleaseMemory();
 
 // Recording.
 void BeginRecording();

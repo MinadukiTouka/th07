@@ -163,6 +163,7 @@ struct AnmManager
     ZunResult LoadTextureEmbedded(u32 textureIdx, ZunImageInfoEmbedded *imageInfo);
     ZunResult PushSprite(VertexTex1DiffuseXyzrhw *spriteVertex);
     void ReleaseAnm(i32 anmIdx);
+    void ReleaseStageAnms();
     void ReleaseSurface(i32 surfaceIdx);
     void ReleaseTexture(i32 textureIdx);
     void ReleaseVertexBuffer();

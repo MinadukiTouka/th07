@@ -461,6 +461,9 @@ ZunResult ReplayManager::DeletedCallback(ReplayManager *arg)
         }
     }
     FreeReplay(g_ReplayManager->data);
+    // The run is over (or its replay was saved): the per-stage touch-motion
+    // recording is no longer needed, so release the vector capacities too.
+    ReplayMotion::ReleaseMemory();
 
     if (arg->unused_40)
     {

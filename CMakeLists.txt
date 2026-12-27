@@ -209,7 +209,7 @@ target_link_libraries(${TH_EXEC_NAME} PRIVATE
 )
 
 if(ANDROID)
-    target_link_libraries(${TH_EXEC_NAME} PRIVATE GLESv3)
+    target_link_libraries(${TH_EXEC_NAME} PRIVATE GLESv3 dl)
 elseif(NOT EMSCRIPTEN AND NOT APPLE)
     target_link_libraries(${TH_EXEC_NAME} PRIVATE OpenGL::GLES3)
 endif()
