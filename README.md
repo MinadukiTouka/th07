@@ -136,17 +136,17 @@ In the build directory, run `emcmake` and build as usual. You'll find the built 
 
 Controls are identical to the original game for non-touch users.
 
-For touch users, there are two sets of touch controls. Those used on the menu and the one used during gameplay.
+For touch users there are two alternative control schemes and only one is active
+at a time: the gesture system and the optional on-screen buttons. The gesture
+system is the same standardized TH10/TH15 policy (`portable/input/TouchController.hpp`):
 
-On the menu, swipe in any direction in order to move the select cursor around, tap for select, and tap with two fingers for back.
-
-During gameplay, drag to move (1:1 with your finger) and keep dragging to
-shoot; hold a second finger to focus. Bomb by tapping the black bar on your
-dominant-hand side (right side by default); pause and go back with the round Esc
-button in the top corner of that hand (next to a thin ≡ menu key), or with four
-fingers. The start screen
-can flip the handedness and enable cheat movement (1:1 drag without the focus
-speed limit). Tap during dialogue to advance.
+On menus, swipe in any direction to move the select cursor, tap for select and
+tap with two fingers for back. During gameplay, hold any finger to shoot, drag
+to move (the target follows the finger; focusing slows it), hold a second finger
+to focus, and bomb by tapping the black bar on your dominant-hand side (right
+side by default). Four fingers send Esc. Tap during dialogue to advance or hold
+to fast-forward. The start screen can flip the handedness and enable cheat
+movement (1:1 drag without the focus speed limit).
 
 Tap the ≡ menu key (Android KEYCODE_MENU also works) to open the port menu.
 The corner Esc + ≡ pair uses TH15's style and relative position; Esc only sends
@@ -159,6 +159,15 @@ Menu are not in the overlay: use the fixed corner Esc + ≡ pair (not movable or
 customizable). Customize layout there by dragging a button,
 then resizing, changing its opacity or hiding/showing it; defaults can be
 restored and everything is saved. Short Esc still pauses/goes back as usual.
+**While the on-screen buttons are enabled the gesture system is switched off
+completely** (no drag movement, menu swipes, second-finger focus, black-bar bomb,
+dialogue tap/hold or four-finger Esc); only those buttons and the fixed corner
+Esc/≡ pair act on touch. Turn the buttons off to get gestures back.
+
+Frame pacing uses real vsync: Android requests a 60 Hz display mode
+(`preferredDisplayModeId` plus `Surface.setFrameRate(60, FIXED_SOURCE)`) and the
+GL swap interval is 1. The old sleep-based 60 fps limiter is only a fallback for
+platforms that report swap interval 0.
 
 The port menu's Physical keys page keeps the extra keyboard/controller remap:
 bind Shoot, Bomb, Focus, Pause, Skip or a direction to a keyboard key or pad

@@ -193,11 +193,23 @@ ZunGraphics *GlesGraphics::Init()
                           (void *)offsetof(RenderVertexInfo, textureUV));
     glBindVertexArray(0);
 
+#ifdef __ANDROID__
+    // Android: the Java side asks the panel for a 60 Hz display mode; use real
+    // vsync (swap interval 1). GameWindow::Render only falls back to the old
+    // software frame limiter if the platform really ends up with interval 0.
+    if (!SDL_GL_SetSwapInterval(1))
+    {
+        SDL_GL_SetSwapInterval(0);
+        Supervisor::DebugPrint("SDL_GL_SetSwapInterval(1) failed: %s\n", SDL_GetError());
+    }
+#else
     if (!SDL_GL_SetSwapInterval(-1) && !SDL_GL_SetSwapInterval(1))
     {
-        // technically this isnt fatal we just go into 60 fps later on in gamewindow::render
+        // Not fatal: GameWindow::Render falls back to the software limiter when
+        // the platform ends up with swap interval 0.
         Supervisor::DebugPrint("SDL_GL_SetSwapInterval failed: %s\n", SDL_GetError());
     }
+#endif
 
     u32 vertexShader = CompileShader(GL_VERTEX_SHADER, vertexShaderSource);
     u32 fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentShaderSource);

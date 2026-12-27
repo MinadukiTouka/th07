@@ -172,10 +172,15 @@ RenderResult GameWindow::Render()
 
     timeToRender = SDL_GetTicksNS() - timeToRender;
 
+    // Frame pacing is done by vsync: SwapBuffers already blocked until the
+    // panel refreshes, so never sleep on top of it. Only if the platform ended
+    // up with swap interval 0 (vsync unavailable) fall back to the old 60 Hz
+    // software limiter so the game does not free-run.
     constexpr u64 nsPerFrame = 1000000000 / 60;
-    if (timeToRender < nsPerFrame)
+    int swapInterval = 0;
+    SDL_GL_GetSwapInterval(&swapInterval);
+    if (swapInterval == 0 && timeToRender < nsPerFrame)
     {
-        // should have gotten ACTUAL vsync then
         SDL_DelayNS(nsPerFrame - timeToRender);
     }
 

@@ -1353,12 +1353,11 @@ i32 Player::HandlePlayerInputs()
     else if (Touch::GetPlayerDelta(&touchDx, &touchDy))
     {
         bool cheatMove = Touch::IsCheatMove();
+        // The shared TH10 gesture policy already scales its drag target by
+        // slow/fast while focusing (and by 1:1 when cheat move is on), so do
+        // not scale it a second time here. The focus speed cap below still
+        // applies to the player's approach to that target.
         f32 focusRatio = 1.0f;
-        if (!cheatMove && this->isFocus && this->shooterData &&
-            this->shooterData->speed != 0.0f)
-        {
-            focusRatio = this->shooterData->speedFocus / this->shooterData->speed;
-        }
 
         f32 reqGameDx = touchDx * focusRatio;
         f32 reqGameDy = touchDy * focusRatio;

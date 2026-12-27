@@ -26,4 +26,8 @@ bool IsCheatMove();
 void LoadSettings();
 void ResetRunUsage();
 void CancelTouches();
+
+// The optional on-screen buttons and the gesture system are alternatives:
+// while the buttons are enabled the TH10 gesture policy is switched off.
+void SetOverlayButtonsEnabled(bool enabled);
 } // namespace Touch

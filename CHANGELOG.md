@@ -7,6 +7,25 @@
   same sizes/order/alignment as TH15. A tap on ≡ (or Android KEYCODE_MENU)
   opens the port menu; Esc itself is only Esc (pause / back). The game loop and
   audio engine are suspended while the menu is open and resumed on close.
+- Android: the old TH07-only gesture implementation in `src/Touch.cpp` is
+  deleted and replaced by the shared TH10/TH15 gesture policy
+  (`portable/input/TouchController.hpp`). The adapter follows TH10: any held
+  finger shoots, a second finger focuses, dragging moves a bounded target that
+  the player follows at the normal/focus speed, the dominant-hand black bar
+  bombs, four fingers send Esc, menus use tap/swipe gestures, dialogue advances
+  on tap and fast-forwards on hold, and left-handed/cheat-move settings still
+  apply.
+- Android: the optional on-screen buttons and the gesture system are now
+  **mutually exclusive**. While the buttons are enabled (port menu -> Touch
+  controls layout) a JNI flag switches the gesture policy off completely: no
+  drag movement, menu swipes, second-finger focus, black-bar bomb, dialogue
+  gesture or four-finger Esc. Only the on-screen buttons and the fixed corner
+  Esc/≡ pair act on touch. Turning the buttons off restores gestures.
+- Android: frame pacing switched from the software 60 fps sleep to real vsync:
+  the GL swap interval is 1 on Android, and the activity asks the panel for a
+  60 Hz mode (`preferredDisplayModeId`, plus `Surface.setFrameRate` at 60 Hz on
+  API 30+). `GameWindow::Render` no longer sleeps when vsync is active; the old
+  `SDL_DelayNS` limiter is only a fallback when swap interval is 0.
 - Android: port-menu main UI is now aligned item-for-item with TH08
   `src/platform/portmenu.rs`: full-screen black alpha-150 dim, centered
   `Frame::popup` (16 pt inner margin, dark window fill/border, 6 pt radius),

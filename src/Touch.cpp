@@ -1,67 +1,60 @@
 #include "Touch.hpp"
 
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_timer.h>
+#include <atomic>
 #include <cmath>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <string>
+#include <set>
 
+#include "../portable/input/TouchController.hpp"
 #include "Controller.hpp"
-#include "FileSystem.hpp"
 #include "GameManager.hpp"
 #include "GameWindow.hpp"
 #include "Gui.hpp"
+#include "Player.hpp"
 #include "PortConfig.hpp"
 
-struct FingerSlot
+#ifdef __ANDROID__
+#include <jni.h>
+#endif
+
+namespace
 {
-    bool active;
-    SDL_FingerID id;
-    f32 lastPxX;
-    f32 lastPxY;
-    u64 start;
-    u64 end;
-};
-
-struct MenuGestureTracker
-{
-    bool active;
-    SDL_FingerID primaryId;
-    f32 startX;
-    f32 startY;
-    f32 currentX;
-    f32 currentY;
-    i32 maxFingers;
-    u16 pendingButton;
-};
-
-FingerSlot g_MoveFinger;
-FingerSlot g_FocusFinger;
-FingerSlot g_DialogueHoldFinger;
-MenuGestureTracker g_MenuGesture;
-
-f32 g_AccumDx = 0.0f;
-f32 g_AccumDy = 0.0f;
+// The standardized TH10/TH15 gesture policy (portable/input/TouchController.hpp).
+// This file is only the TH07 adapter: it supplies game state and translates the
+// policy's virtual keys and movement target into TH07's button bits / player
+// delta interface. The previous TH07-only gesture implementation is gone.
+touhou::input::TouchController g_Gestures;
+std::set<int> g_Fingers;      // pointers currently down on the SDL surface
+u64 g_FireUntil = 0;          // ms; 180 ms shot grace after the last finger lifts
+u32 g_BombSerial = 0;         // dominant-hand black bar bomb taps
+float g_TargetX = 0.0f;
+float g_TargetY = 0.0f;
+bool g_MotionActive = false;
 
 bool g_UsedThisRun = false;
-
-// hopefully you only have 10 fingers
-SDL_FingerID g_ActiveGameplayFingerIds[10];
-i32 g_NumActiveGameplayFingers = 0;
-
-bool g_BombPending = false;
-bool g_PausePending = false;
 bool g_BombedWithTouch = false;
-bool g_DialogueTapPending = false;
 bool g_LeftHanded = false;
 bool g_CheatMove = false;
 bool g_SettingsLoaded = false;
 
-bool IsGameplayTouchMode()
+// The optional on-screen buttons and the gesture system are two alternative
+// control schemes (only one is active at a time). While the buttons are
+// enabled (port menu -> Touch controls layout) every finger event on the SDL
+// surface is ignored and the gesture policy is switched off completely.
+std::atomic<bool> g_OverlayButtons{false};
+
+bool IsGameplayContext()
 {
     return g_GameManager.notInMenu && !g_GameManager.isInPauseMenu &&
-           !g_GameManager.isInRetryMenu && !g_GameManager.replay;
+           !g_GameManager.isInRetryMenu && !g_GameManager.replay &&
+           !g_Gui.HasCurrentMsgIdx();
+}
+
+bool ShiftHeld()
+{
+    const bool *keys = SDL_GetKeyboardState(nullptr);
+    return keys && (keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT]);
 }
 
 void GetWindowSize(i32 *w, i32 *h)
@@ -99,16 +92,26 @@ void FingerToWindowPx(const SDL_TouchFingerEvent &f, f32 *px, f32 *py)
 {
     i32 winW, winH;
     GetWindowSize(&winW, &winH);
-
     *px = f.x * (f32)winW;
     *py = f.y * (f32)winH;
 }
 
-f32 GetSwipeThreshold()
+// SDL reports touches normalised to the whole surface; the gesture policy
+// wants the 640x480 picture. Deliberately not clamped: a drag may run into the
+// black bar and must keep moving the target until the playfield bounds stop it.
+bool FingerToPicture(const SDL_TouchFingerEvent &f, f32 *nx, f32 *ny)
 {
-    i32 winW, winH;
-    GetWindowSize(&winW, &winH);
-    return (f32)winH * 0.05f;
+    f32 px, py;
+    FingerToWindowPx(f, &px, &py);
+    f32 rx, ry, rw, rh, scale;
+    GetContainedRenderRect(&rx, &ry, &rw, &rh, &scale);
+    if (rw <= 0.0f || rh <= 0.0f)
+    {
+        return false;
+    }
+    *nx = (px - rx) / rw;
+    *ny = (py - ry) / rh;
+    return true;
 }
 
 bool IsBombZone(f32 px, f32 py)
@@ -130,88 +133,60 @@ bool IsBombZone(f32 px, f32 py)
                                  : (px > (f32)winW * 0.88f);
 }
 
-bool IsFinger(const FingerSlot &slot, SDL_FingerID id)
+touhou::input::TouchState GetTouchState()
 {
-    return slot.active && slot.id == id;
-}
+    touhou::input::TouchState s;
+    s.instance = g_GameManager.currentStage;
+    s.x = g_Player.pos.x;
+    s.y = g_Player.pos.y;
 
-void AssignFinger(FingerSlot *slot, SDL_FingerID id, f32 px, f32 py)
-{
-    slot->active = true;
-    slot->id = id;
-    slot->lastPxX = px;
-    slot->lastPxY = py;
-    slot->start = SDL_GetTicks();
-    slot->end = 0;
-}
-
-void ReleaseFinger(FingerSlot *slot)
-{
-    slot->active = false;
-    slot->end = SDL_GetTicks();
-}
-
-bool HasGameplayFinger(SDL_FingerID id)
-{
-    for (i32 i = 0; i < g_NumActiveGameplayFingers; i++)
+    // The policy scales the drag target by slow/fast while focusing; TH07's
+    // Player::HandlePlayerInputs then applies its own speed cap and bounds.
+    s.fast = 1.0f;
+    s.slow = 1.0f;
+    if (g_Player.shooterData && g_Player.shooterData->speed > 0.0f)
     {
-        if (g_ActiveGameplayFingerIds[i] == id)
-        {
-            return true;
-        }
+        s.fast = g_Player.shooterData->speed;
+        s.slow = g_Player.shooterData->speedFocus > 0.0f ? g_Player.shooterData->speedFocus
+                                                         : g_Player.shooterData->speed;
     }
 
-    return false;
-}
+    s.min_x = g_GameManager.playerMovementAreaTopLeftPos.x;
+    s.min_y = g_GameManager.playerMovementAreaTopLeftPos.y;
+    s.max_x = s.min_x + g_GameManager.playerMovementAreaSize.x;
+    s.max_y = s.min_y + g_GameManager.playerMovementAreaSize.y;
 
-void AddGameplayFinger(SDL_FingerID id)
-{
-    if (HasGameplayFinger(id))
+    if (g_GameManager.replay)
     {
-        return;
+        s.context = 3;
+        return s;
     }
-
-    if (g_NumActiveGameplayFingers < 10)
+    if (!g_GameManager.isInPauseMenu && !g_GameManager.isInRetryMenu &&
+        g_Gui.HasCurrentMsgIdx())
     {
-        g_ActiveGameplayFingerIds[g_NumActiveGameplayFingers++] = id;
+        s.context = 2;
+        return s;
     }
-}
-
-void RemoveGameplayFinger(SDL_FingerID id)
-{
-    for (i32 i = 0; i < g_NumActiveGameplayFingers; i++)
+    if (g_GameManager.notInMenu && !g_GameManager.isInPauseMenu &&
+        !g_GameManager.isInRetryMenu)
     {
-        if (g_ActiveGameplayFingerIds[i] == id)
-        {
-            g_ActiveGameplayFingerIds[i] =
-                g_ActiveGameplayFingerIds[g_NumActiveGameplayFingers - 1];
-
-            g_NumActiveGameplayFingers--;
-            return;
-        }
+        s.context = 1;
+        s.ready = g_Player.shooterData != nullptr &&
+                  g_Player.playerState != PLAYER_STATE_DEAD &&
+                  g_Player.playerState != PLAYER_STATE_SPAWNING;
+        return s;
     }
+    s.context = 0;
+    return s;
 }
+} // namespace
 
-void ClearGameplayFingers()
+void Touch::LoadSettings()
 {
-    g_NumActiveGameplayFingers = 0;
-}
-
-void Touch::ResetRunUsage()
-{
-    LoadSettings();
-    g_UsedThisRun = false;
-    g_BombedWithTouch = false;
-}
-
-bool Touch::WasUsedThisRun()
-{
-    return g_UsedThisRun;
-}
-
-bool Touch::UsedTouchToBomb()
-{
-    return g_BombedWithTouch;
+    g_SettingsLoaded = true;
+    PortConfig::Load();
+    g_LeftHanded = PortConfig::LeftHanded();
+    g_CheatMove = PortConfig::CheatMove();
 }
 
 bool Touch::IsLeftHanded()
@@ -232,325 +207,210 @@ bool Touch::IsCheatMove()
     return g_CheatMove;
 }
 
-void Touch::LoadSettings()
+void Touch::ResetRunUsage()
 {
-    g_SettingsLoaded = true;
-    PortConfig::Load();
-    g_LeftHanded = PortConfig::LeftHanded();
-    g_CheatMove = PortConfig::CheatMove();
+    LoadSettings();
+    g_UsedThisRun = false;
+    g_BombedWithTouch = false;
+}
+
+bool Touch::WasUsedThisRun()
+{
+    return g_UsedThisRun;
+}
+
+bool Touch::UsedTouchToBomb()
+{
+    return g_BombedWithTouch;
+}
+
+void Touch::SetOverlayButtonsEnabled(bool enabled)
+{
+    g_OverlayButtons.store(enabled, std::memory_order_release);
 }
 
 void Touch::CancelTouches()
 {
-    ReleaseFinger(&g_MoveFinger);
-    ReleaseFinger(&g_FocusFinger);
-    ReleaseFinger(&g_DialogueHoldFinger);
-
-    g_AccumDx = 0.0f;
-    g_AccumDy = 0.0f;
-
-    ClearGameplayFingers();
-    g_PausePending = false;
-    g_BombPending = false;
-    g_DialogueTapPending = false;
+    g_Gestures.reset();
+    g_Fingers.clear();
+    g_FireUntil = 0;
+    g_BombSerial = 0;
+    g_MotionActive = false;
     g_BombedWithTouch = false;
 }
 
 void Touch::FingerDown(const SDL_TouchFingerEvent &f)
 {
+    if (g_OverlayButtons.load(std::memory_order_acquire))
+    {
+        return;
+    }
+
     f32 px, py;
     FingerToWindowPx(f, &px, &py);
 
-    if (!IsGameplayTouchMode())
-    {
-        if (!g_MenuGesture.active)
-        {
-            g_MenuGesture.active = true;
-            g_MenuGesture.primaryId = f.fingerID;
-            g_MenuGesture.startX = px;
-            g_MenuGesture.startY = py;
-            g_MenuGesture.currentX = px;
-            g_MenuGesture.currentY = py;
-            g_MenuGesture.maxFingers = 1;
-        }
-        else
-        {
-            g_MenuGesture.maxFingers++;
-        }
-    }
-    else
-    {
-        if (g_PausePending)
-        {
-            return;
-        }
+    g_Fingers.insert((int)f.fingerID);
+    g_FireUntil = SDL_GetTicks() + 180;
 
+    if (IsGameplayContext())
+    {
+        g_UsedThisRun = true;
+        // TH10 scheme: a tap on the dominant-hand black bar is Bomb. The
+        // other bar stays drag space and this finger is not forwarded.
         if (IsBombZone(px, py))
         {
-            g_BombPending = true;
-            g_UsedThisRun = true;
-            return;
-        }
-
-        AddGameplayFinger(f.fingerID);
-        if (g_NumActiveGameplayFingers >= 4)
-        {
-            g_PausePending = true;
-        }
-
-        if (g_Gui.HasCurrentMsgIdx() && !g_DialogueHoldFinger.active)
-        {
-            AssignFinger(&g_DialogueHoldFinger, f.fingerID, px, py);
-            g_UsedThisRun = true;
-            return;
-        }
-
-        if (!g_MoveFinger.active)
-        {
-            if (g_FocusFinger.active && f.fingerID == g_FocusFinger.id)
-            {
-                return;
-            }
-
-            AssignFinger(&g_MoveFinger, f.fingerID, px, py);
-            g_UsedThisRun = true;
-            return;
-        }
-
-        if (!g_FocusFinger.active && f.fingerID != g_MoveFinger.id)
-        {
-            AssignFinger(&g_FocusFinger, f.fingerID, px, py);
-            g_UsedThisRun = true;
+            ++g_BombSerial;
             return;
         }
     }
+
+    f32 nx, ny;
+    if (!FingerToPicture(f, &nx, &ny))
+    {
+        return;
+    }
+    g_Gestures.pointer(0, (int)f.fingerID, nx, ny, SDL_GetTicks(), GetTouchState(),
+                       ShiftHeld());
 }
 
 void Touch::FingerUp(const SDL_TouchFingerEvent &f)
 {
-    f32 px, py;
-    FingerToWindowPx(f, &px, &py);
-
-    if (!IsGameplayTouchMode())
+    if (g_OverlayButtons.load(std::memory_order_acquire))
     {
-        if (g_MenuGesture.active && f.fingerID == g_MenuGesture.primaryId)
-        {
-            f32 dx = g_MenuGesture.currentX - g_MenuGesture.startX;
-            f32 dy = g_MenuGesture.currentY - g_MenuGesture.startY;
-
-            if (std::abs(dx) <= GetSwipeThreshold() && std::abs(dy) <= GetSwipeThreshold())
-            {
-                if (g_MenuGesture.maxFingers >= 2)
-                {
-                    g_MenuGesture.pendingButton = TH_BUTTON_RETURNMENU;
-                }
-                else
-                {
-                    g_MenuGesture.pendingButton = TH_BUTTON_SELECTMENU;
-                }
-            }
-
-            g_MenuGesture.active = false;
-        }
+        return;
     }
-    else
+
+    g_Fingers.erase((int)f.fingerID);
+    if (!g_Fingers.empty())
     {
-        RemoveGameplayFinger(f.fingerID);
-        if (IsFinger(g_DialogueHoldFinger, f.fingerID))
-        {
-            g_DialogueTapPending = true;
-            ReleaseFinger(&g_DialogueHoldFinger);
-        }
-        if (IsFinger(g_MoveFinger, f.fingerID))
-        {
-            ReleaseFinger(&g_MoveFinger);
-            g_AccumDx = 0.0f;
-            g_AccumDy = 0.0f;
-        }
-        if (IsFinger(g_FocusFinger, f.fingerID))
-        {
-            ReleaseFinger(&g_FocusFinger);
-        }
+        g_FireUntil = SDL_GetTicks() + 180;
     }
+
+    f32 nx, ny;
+    if (!FingerToPicture(f, &nx, &ny))
+    {
+        return;
+    }
+    g_Gestures.pointer(2, (int)f.fingerID, nx, ny, SDL_GetTicks(), GetTouchState(),
+                       ShiftHeld());
 }
 
 void Touch::FingerMotion(const SDL_TouchFingerEvent &f)
 {
-    f32 px, py;
-    FingerToWindowPx(f, &px, &py);
-
-    if (!IsGameplayTouchMode())
+    if (g_OverlayButtons.load(std::memory_order_acquire))
     {
-        if (g_MenuGesture.active && f.fingerID == g_MenuGesture.primaryId)
-        {
-            g_MenuGesture.currentX = px;
-            g_MenuGesture.currentY = py;
-        }
+        return;
     }
-    else
+
+    f32 nx, ny;
+    if (!FingerToPicture(f, &nx, &ny))
     {
-        if (IsFinger(g_DialogueHoldFinger, f.fingerID))
-        {
-            g_DialogueHoldFinger.lastPxX = px;
-            g_DialogueHoldFinger.lastPxY = py;
-        }
-
-        if (IsFinger(g_MoveFinger, f.fingerID))
-        {
-            f32 rx, ry, rw, rh, scale;
-            GetContainedRenderRect(&rx, &ry, &rw, &rh, &scale);
-
-            f32 dxPx = px - g_MoveFinger.lastPxX;
-            f32 dyPx = py - g_MoveFinger.lastPxY;
-
-            if (scale > 0.0f)
-            {
-                g_AccumDx += dxPx / scale;
-                g_AccumDy += dyPx / scale;
-            }
-            g_MoveFinger.lastPxX = px;
-            g_MoveFinger.lastPxY = py;
-        }
-
-        if (IsFinger(g_FocusFinger, f.fingerID))
-        {
-            g_FocusFinger.lastPxX = px;
-            g_FocusFinger.lastPxY = py;
-        }
+        return;
     }
+    g_Gestures.pointer(1, (int)f.fingerID, nx, ny, SDL_GetTicks(), GetTouchState(),
+                       ShiftHeld());
 }
 
 u16 Touch::GetButtonBits()
 {
-    u16 buttons = 0;
+    const bool overlay = g_OverlayButtons.load(std::memory_order_acquire);
+    const u64 now = SDL_GetTicks();
 
     g_BombedWithTouch = false;
 
-    if (!IsGameplayTouchMode())
+    if (overlay)
     {
-        if (g_MenuGesture.pendingButton != 0)
+        // On-screen buttons own the touch input: no gesture actions at all.
+        g_Gestures.enabled = false;
+        g_Gestures.reset();
+        g_Fingers.clear();
+        g_FireUntil = 0;
+        g_BombSerial = 0;
+        g_MotionActive = false;
+        if (IsGameplayContext())
         {
-            buttons |= g_MenuGesture.pendingButton;
-            g_MenuGesture.pendingButton = 0;
+            g_UsedThisRun = true;
         }
-
-        if (g_MenuGesture.active)
-        {
-            f32 dx = g_MenuGesture.currentX - g_MenuGesture.startX;
-            f32 dy = g_MenuGesture.currentY - g_MenuGesture.startY;
-            f32 threshold = GetSwipeThreshold();
-
-            if (std::abs(dx) > threshold || std::abs(dy) > threshold)
-            {
-                if (std::abs(dx) > std::abs(dy))
-                {
-                    buttons |= (dx > 0) ? TH_BUTTON_RIGHT : TH_BUTTON_LEFT;
-                }
-                else
-                {
-                    buttons |= (dy > 0) ? TH_BUTTON_DOWN : TH_BUTTON_UP;
-                }
-            }
-        }
+        return 0;
     }
 
-    if (!g_Gui.HasCurrentMsgIdx() && g_DialogueHoldFinger.active)
-    {
-        if (!g_MoveFinger.active)
-        {
-            AssignFinger(&g_MoveFinger, g_DialogueHoldFinger.id, g_DialogueHoldFinger.lastPxX,
-                         g_DialogueHoldFinger.lastPxY);
-        }
-        ReleaseFinger(&g_DialogueHoldFinger);
-    }
-    else if (g_DialogueTapPending)
-    {
-        if (g_Gui.HasCurrentMsgIdx())
-        {
-            buttons |= TH_BUTTON_SHOOT;
-        }
-        g_DialogueTapPending = false;
-    }
+    g_Gestures.enabled = true;
+    g_Gestures.unlimited = g_CheatMove;
 
-    // Mirror the drag into 8-way input bits. Live play still uses the analog
-    // path in Player::OnUpdate, but the replay records these bits so a .rpy
-    // without the .rpyv sidecar (original game, other ports) still moves.
-    if (g_MoveFinger.active)
-    {
-        constexpr f32 DIRECTION_DEADZONE = 0.5f;
-        if (g_AccumDx > DIRECTION_DEADZONE)
-        {
-            buttons |= TH_BUTTON_RIGHT;
-        }
-        else if (g_AccumDx < -DIRECTION_DEADZONE)
-        {
-            buttons |= TH_BUTTON_LEFT;
-        }
-        if (g_AccumDy > DIRECTION_DEADZONE)
-        {
-            buttons |= TH_BUTTON_DOWN;
-        }
-        else if (g_AccumDy < -DIRECTION_DEADZONE)
-        {
-            buttons |= TH_BUTTON_UP;
-        }
-    }
+    const bool shift = ShiftHeld();
+    const bool slow = g_Fingers.size() > 1 || shift;
+    const bool firing = !g_Fingers.empty() || now < g_FireUntil;
+    g_Gestures.controls(firing, slow, g_BombSerial, 0, 0.0f, 0.0f);
 
-    // keep firing for a bit after release
-    if (g_MoveFinger.active || SDL_GetTicks() - g_MoveFinger.end < 200)
-    {
-        buttons |= TH_BUTTON_SHOOT;
-    }
+    const bool *keyState = SDL_GetKeyboardState(nullptr);
+    const bool arrows = keyState &&
+                        (keyState[SDL_SCANCODE_UP] || keyState[SDL_SCANCODE_DOWN] ||
+                         keyState[SDL_SCANCODE_LEFT] || keyState[SDL_SCANCODE_RIGHT]);
+    const touhou::input::TouchState state = GetTouchState();
+    const touhou::input::TouchSample sample = g_Gestures.sample(state, now, shift, arrows);
 
-    if (g_FocusFinger.active)
-    {
-        buttons |= TH_BUTTON_FOCUS;
-    }
+    g_MotionActive = sample.motion != 0 && state.context == 1 && state.ready;
+    g_TargetX = sample.x;
+    g_TargetY = sample.y;
 
-    if (g_BombPending)
+    u16 buttons = 0;
+    if (sample.keys[90]) buttons |= TH_BUTTON_SHOOT;   // Z (shoot / confirm)
+    if (sample.keys[88]) buttons |= TH_BUTTON_BOMB;    // X (bomb)
+    if (sample.keys[16]) buttons |= TH_BUTTON_FOCUS;   // Shift (focus)
+    if (sample.keys[27]) buttons |= TH_BUTTON_MENU;    // Esc (pause / back)
+    if (sample.keys[17]) buttons |= TH_BUTTON_SKIP;    // Ctrl (fast dialogue)
+    if (sample.keys[37]) buttons |= TH_BUTTON_LEFT;
+    if (sample.keys[38]) buttons |= TH_BUTTON_UP;
+    if (sample.keys[39]) buttons |= TH_BUTTON_RIGHT;
+    if (sample.keys[40]) buttons |= TH_BUTTON_DOWN;
+    if (sample.keys[88])
     {
-        buttons |= TH_BUTTON_BOMB;
-        g_BombPending = false;
         g_BombedWithTouch = true;
     }
-
-    if (g_PausePending)
-    {
-        buttons |= TH_BUTTON_MENU;
-        Touch::CancelTouches();
-    }
-
     return buttons;
 }
 
 bool Touch::IsFocus()
 {
-    return g_FocusFinger.active;
+    // Focus is carried by TH_BUTTON_FOCUS; no code uses this query any more.
+    return false;
 }
 
 bool Touch::GetPlayerDelta(f32 *dx, f32 *dy)
 {
-    if (!g_MoveFinger.active)
+    if (!g_MotionActive)
     {
         *dx = 0.0f;
         *dy = 0.0f;
         return false;
     }
-
-    *dx = g_AccumDx;
-    *dy = g_AccumDy;
-
+    // Target-based policy translated to TH07's delta interface: the remaining
+    // movement is always the distance from the player to the policy's target.
+    *dx = g_TargetX - g_Player.pos.x;
+    *dy = g_TargetY - g_Player.pos.y;
     return true;
 }
 
 void Touch::SetPlayerDelta(f32 dx, f32 dy)
 {
-    g_AccumDx = dx;
-    g_AccumDy = dy;
+    // TH07's old delta scratch state is gone: the policy's target is
+    // authoritative and GetPlayerDelta recomputes the remainder each tick.
+    (void)dx;
+    (void)dy;
 }
 
 void Touch::ConsumePlayerDelta(f32 dx, f32 dy)
 {
-    g_AccumDx -= dx;
-    g_AccumDy -= dy;
+    (void)dx;
+    (void)dy;
 }
+
+#ifdef __ANDROID__
+// Called from PerfectCherryBlossom when the optional on-screen buttons are
+// enabled/disabled (port menu). While enabled the gesture system is off.
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th07_PerfectCherryBlossom_nativeSetTouchButtons(JNIEnv *, jclass, jboolean enabled)
+{
+    Touch::SetOverlayButtonsEnabled(enabled != 0);
+}
+#endif

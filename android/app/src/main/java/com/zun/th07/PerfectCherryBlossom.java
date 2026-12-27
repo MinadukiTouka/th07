@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,8 +14,10 @@ import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -44,6 +47,7 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     private static final String KEY_UI_LANGUAGE = "ui_language";
     private static final String KEY_TOUCH_BUTTONS = "touch_buttons";
     private static native void nativeSetPortMenu(boolean open);
+    private static native void nativeSetTouchButtons(boolean enabled);
 
     private Button escButton;
     private Button escMenuButton;
@@ -99,12 +103,18 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         if (touchButtonsEnabled) {
             syncTouchControls();
         }
+        requestDisplayRefreshRate();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         placeEscOverlay();
+        try {
+            nativeSetTouchButtons(touchButtonsEnabled);
+        } catch (Throwable ignored) {
+        }
+        requestDisplayRefreshRate();
     }
 
     @Override
@@ -282,6 +292,12 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         touchButtonsEnabled = enabled;
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
             .putBoolean(KEY_TOUCH_BUTTONS, enabled).apply();
+        try {
+            // The on-screen buttons and the TH10 gesture system are mutually
+            // exclusive: enabling the buttons switches gestures off natively.
+            nativeSetTouchButtons(enabled);
+        } catch (Throwable ignored) {
+        }
         syncTouchControls();
     }
 
@@ -963,6 +979,56 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Exception e) {
             return "";
+        }
+    }
+
+    /**
+     * The game logic is a fixed 60 Hz clock. Ask the panel for a 60 Hz mode so
+     * a 90/120 Hz display does not present frames in a 1-2-1 pattern, and ask
+     * the surface itself for a fixed 60 Hz source. Same approach as the TH10 /
+     * TH15 ports; failures are harmless (the game then follows the panel).
+     */
+    private void requestDisplayRefreshRate() {
+        if (Build.VERSION.SDK_INT < 23) {
+            return;
+        }
+        try {
+            android.view.Display display = getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode best = null;
+            for (android.view.Display.Mode mode : display.getSupportedModes()) {
+                if (Math.abs(mode.getRefreshRate() - 60f) <= 1f) {
+                    if (best == null || mode.getModeId() < best.getModeId()) {
+                        best = mode;
+                    }
+                }
+            }
+            if (best != null) {
+                WindowManager.LayoutParams params = getWindow().getAttributes();
+                if (params.preferredDisplayModeId != best.getModeId()) {
+                    params.preferredDisplayModeId = best.getModeId();
+                    getWindow().setAttributes(params);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (Build.VERSION.SDK_INT < 30) {
+            return;
+        }
+        for (final long delay : new long[]{600, 2000}) {
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    Surface surface = (mSurface != null) ? mSurface.getHolder().getSurface() : null;
+                    if (surface != null && surface.isValid()) {
+                        if (Build.VERSION.SDK_INT >= 31) {
+                            surface.setFrameRate(60f, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+                                    Surface.CHANGE_FRAME_RATE_ALWAYS);
+                        } else {
+                            surface.setFrameRate(60f, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }, delay);
         }
     }
 
