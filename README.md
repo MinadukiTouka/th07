@@ -151,18 +151,24 @@ movement (1:1 drag without the focus speed limit).
 Tap the ≡ menu key (Android KEYCODE_MENU also works) to open the port menu.
 The corner Esc + ≡ pair uses TH15's style and relative position; Esc only sends
 Esc. The game is held and its audio paused while the menu is open. The menu's
-On-screen buttons page turns on an
-optional TH08-style touch overlay (OFF by default): four action buttons drawn on
-the screen, labelled Z (Shot), B (Bomb), Shift (Focus) and Skip. The labels are
-key names; the internal mapping is unchanged (Z / X / Shift / Ctrl). Pause and
-Menu are not in the overlay: use the fixed corner Esc + ≡ pair (not movable or
-customizable). Customize layout there by dragging a button,
-then resizing, changing its opacity or hiding/showing it; defaults can be
-restored and everything is saved. Short Esc still pauses/goes back as usual.
+On-screen touch buttons page turns on the optional touch overlay (OFF by
+default). The buttons and their layout editor are copied from the TH15 port
+(the same module as TH10): the revised set of six controls is Z (Shot), B
+(Bomb), Shift (Focus), a joystick (movement, replacing four arrow buttons),
+Enter (Confirm, hidden by default) and Skip (Ctrl, hidden by default). The
+overlay is a full-screen canvas drawn over the game; hidden controls remain as
+dim outlines in edit mode. The top floating editor bar shows the selected
+control's size/opacity/visibility and offers Smaller / Larger / Show / Hide /
+Less opaque / More opaque / Done; above it the touch page toggles the main
+switch, edits the layout, restores the default layout and shows/hides each
+control. Only the selected-control highlight colour differs from TH15/TH10: it
+is sakura pink (#FFB7C5) instead of TH15's #FFF6D9 or TH10's green. Pause/Back
+is not a touch button: it stays the fixed corner Esc + ≡ pair (not movable or
+customizable). Short Esc still pauses/goes back as usual.
 **While the on-screen buttons are enabled the gesture system is switched off
 completely** (no drag movement, menu swipes, second-finger focus, black-bar bomb,
-dialogue tap/hold or four-finger Esc); only those buttons and the fixed corner
-Esc/≡ pair act on touch. Turn the buttons off to get gestures back.
+dialogue tap/hold or four-finger Esc); only those buttons, the joystick and the
+fixed corner Esc/≡ pair act on touch. Turn the buttons off to get gestures back.
 
 Frame pacing uses real vsync: Android requests a 60 Hz display mode
 (`preferredDisplayModeId` plus `Surface.setFrameRate(60, FIXED_SOURCE)`) and the

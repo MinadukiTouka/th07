@@ -13,7 +13,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,18 +35,19 @@ import java.util.Locale;
  * (right-handed: top-left, left-handed: top-right) and sends Escape, which
  * pauses during play and goes back in menus. Four fingers still work.
  *
- * Since v1.2.0 a long press (600 ms, as in the TH08 port) on that button, or on
- * a physical Esc key, opens the port menu over a held game. Besides Resume, the
- * menu can switch on TH08-style on-screen touch buttons (off by default) and
- * edit their layout (drag to move, size, opacity, show/hide, reset).
+ * Tapping the ≡ menu key opens the port menu over a held game. Besides Resume,
+ * the menu can switch on the on-screen touch buttons (off by default) and edit
+ * their layout (drag to move, size, opacity, show/hide, reset). The buttons and
+ * their layout editor are copied from the TH15 port (same module as TH10); only
+ * the selected-control highlight colour is changed to sakura pink.
  */
-public class PerfectCherryBlossom extends SDLActivity implements TouchControlsView.Host {
+public class PerfectCherryBlossom extends SDLActivity {
     private static final String PREFS = "port";
     private static final String KEY_LEFT_HANDED = "left_handed";
     private static final String KEY_UI_LANGUAGE = "ui_language";
-    private static final String KEY_TOUCH_BUTTONS = "touch_buttons";
     private static native void nativeSetPortMenu(boolean open);
     private static native void nativeSetTouchButtons(boolean enabled);
+    private static native void nativeSetOverlayActions(int mask);
 
     private Button escButton;
     private Button escMenuButton;
@@ -59,14 +59,12 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     private boolean portMenuOpen;
     private boolean touchScreen;
 
-    // Optional TH08-style on-screen touch buttons.
-    private TouchLayout touchLayout;
-    private TouchControlsView touchControls;
-    private boolean touchButtonsEnabled;
-    private boolean editingTouch;
-    private LinearLayout touchEditorBar;
-    private TextView touchEditSelection;
-    private Button touchEditHideButton;
+    // Optional on-screen touch buttons (TH15/TH10 module).
+    private TouchButtons touchButtons;
+    private TouchButtonOverlay touchOverlay;
+    private boolean touchEditing;
+    private LinearLayout touchEditPanel;
+    private TextView touchEditStatus;
 
     // Additional v1.2.0 feature: physical keyboard / controller button remap.
     private PortKeyMap keyMap;
@@ -95,41 +93,43 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         handler = new Handler(Looper.getMainLooper());
-        touchLayout = new TouchLayout(this, isLeftHanded());
-        touchButtonsEnabled = getSharedPreferences(PREFS, MODE_PRIVATE)
-            .getBoolean(KEY_TOUCH_BUTTONS, false);
+        touchButtons = new TouchButtons(this);
         keyMap = new PortKeyMap(this);
         addEscOverlay();
-        if (touchButtonsEnabled) {
-            syncTouchControls();
-        }
+        syncTouchOverlay();
         requestDisplayRefreshRate();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        placeEscOverlay();
-        try {
-            nativeSetTouchButtons(touchButtonsEnabled);
-        } catch (Throwable ignored) {
+        if (touchButtons != null) {
+            touchButtons.reload();
         }
+        placeEscOverlay();
+        pushTouchButtonsEnabled();
+        syncTouchOverlay();
         requestDisplayRefreshRate();
     }
 
     @Override
     protected void onPause() {
-        if (touchControls != null) {
-            touchControls.cancelPending();
+        if (touchOverlay != null) {
+            touchOverlay.releaseTouches();
+        }
+        pushOverlayMask(0);
+        if (touchEditing && touchButtons != null) {
+            touchButtons.save();
         }
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        if (touchControls != null) {
-            touchControls.cancelPending();
+        if (touchOverlay != null) {
+            touchOverlay.releaseTouches();
         }
+        pushOverlayMask(0);
         if (portMenuOpen) {
             portMenuOpen = false;
             try {
@@ -144,9 +144,10 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) {
-            if (touchControls != null) {
-                touchControls.cancelPending();
+            if (touchOverlay != null) {
+                touchOverlay.releaseTouches();
             }
+            pushOverlayMask(0);
         }
     }
 
@@ -161,6 +162,20 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         if (mLayout == null) {
             return;
         }
+        // TH15/TH10 touch-button canvas first, below the corner pair.
+        touchOverlay = new TouchButtonOverlay(this, touchButtons);
+        touchOverlay.setListener(new TouchButtonOverlay.Listener() {
+            @Override public void onTouchActionMask(int mask) { pushOverlayMask(mask); }
+            @Override public void onSelectionChanged(int index) { updateTouchEditorStatus(); }
+            @Override public void onLayoutChanged() {
+                touchButtons.save();
+                updateTouchEditorStatus();
+            }
+        });
+        touchOverlay.setVisibility(View.GONE);
+        mLayout.addView(touchOverlay, new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         // TH15's horizontal pair, same order: thin ≡ menu key on the left,
         // round outlined "Esc" on its right. The pair is aligned to the
         // dominant-hand corner (right-handed: top-left, left-handed: top-right).
@@ -183,7 +198,7 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         escOverlay.addView(escButton);
 
         mLayout.addView(escOverlay, overlayParams());
-        updateEscVisibility();
+        syncTouchOverlay();
     }
 
     /** TH15's thin ≡ menu button: transparent, 44x40 dp, 16 sp, alpha 0.55. */
@@ -236,13 +251,7 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
             return;
         }
         escOverlay.setLayoutParams(overlayParams());
-        if (!portMenuOpen && touchControls != null && touchButtonsEnabled) {
-            touchControls.bringToFront();
-        }
-        updateEscVisibility();
-        if (portMenuOpen && portMenuOverlay != null) {
-            portMenuOverlay.bringToFront();
-        }
+        syncTouchOverlay();
     }
 
     private void updateEscVisibility() {
@@ -285,76 +294,49 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
 
     // ------------------------------------------------------- touch buttons
 
-    private void setTouchButtonsEnabled(boolean enabled) {
-        if (touchButtonsEnabled == enabled) {
-            return;
-        }
-        touchButtonsEnabled = enabled;
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-            .putBoolean(KEY_TOUCH_BUTTONS, enabled).apply();
+    // TH15/TH10 on-screen buttons module. The canvas overlay's Listener gives
+    // the held-action mask (TH15 bit layout) and edit callbacks.
+
+    private void pushOverlayMask(int mask) {
         try {
-            // The on-screen buttons and the TH10 gesture system are mutually
-            // exclusive: enabling the buttons switches gestures off natively.
-            nativeSetTouchButtons(enabled);
+            nativeSetOverlayActions(mask);
         } catch (Throwable ignored) {
         }
-        syncTouchControls();
     }
 
-    /** Create or remove the optional on-screen touch buttons. */
-    private void syncTouchControls() {
-        if (mLayout == null) {
+    private void pushTouchButtonsEnabled() {
+        try {
+            // On-screen buttons and the TH10 gesture system are mutually
+            // exclusive: enabling the buttons switches gestures off natively.
+            nativeSetTouchButtons(touchButtons != null && touchButtons.isEnabled());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** TH15's syncTouchOverlay: show/hide the canvas and keep the corner pair on top. */
+    private void syncTouchOverlay() {
+        if (mLayout == null || touchOverlay == null) {
             return;
         }
-        if (touchButtonsEnabled) {
-            if (touchControls == null) {
-                touchControls = new TouchControlsView(this, touchLayout, this);
-                mLayout.addView(touchControls, new RelativeLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            }
-            if (portMenuOpen && !editingTouch) {
-                // Hiding the view mid-touch may not deliver ACTION_CANCEL, so
-                // release any held virtual keys explicitly before the menu.
-                touchControls.cancelPending();
-            }
-            touchControls.setVisibility(portMenuOpen && !editingTouch ? View.GONE : View.VISIBLE);
-            touchControls.bringToFront();
-        } else {
-            if (touchControls != null) {
-                mLayout.removeView(touchControls);
-                touchControls = null;
-            }
+        touchOverlay.setEditMode(touchEditing && portMenuOpen);
+        boolean visible = (touchEditing && portMenuOpen)
+            || (!portMenuOpen && touchButtons != null && touchButtons.isEnabled());
+        touchOverlay.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (!visible) {
+            touchOverlay.releaseTouches();
+        }
+        touchOverlay.invalidate();
+        if (visible) {
+            touchOverlay.bringToFront();
         }
         updateEscVisibility();
-        if (portMenuOpen && portMenuOverlay != null && !editingTouch) {
+        if (portMenuOpen && portMenuOverlay != null && !touchEditing
+            && portMenuOverlay.getParent() != null) {
             portMenuOverlay.bringToFront();
         }
-        if (editingTouch && touchEditorBar != null) {
-            touchEditorBar.bringToFront();
+        if (touchEditing && touchEditPanel != null) {
+            touchEditPanel.bringToFront();
         }
-    }
-
-    // TouchControlsView.Host: the buttons stand in for physical keys.
-
-    @Override
-    public void touchKeyDown(int keyCode) {
-        try {
-            onNativeKeyDown(keyCode);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    @Override
-    public void touchKeyUp(int keyCode) {
-        try {
-            onNativeKeyUp(keyCode);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    @Override
-    public void touchSelectionChanged() {
-        updateTouchEditorLabel();
     }
 
     // ------------------------------------------------------------ key events
@@ -437,11 +419,11 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         capturingAction = -1;
         portKeysStatus = null;
         keyButtons = null;
-        if (touchControls != null) {
-            touchControls.cancelPending();
-            touchControls.setVisibility(View.GONE);
+        pushOverlayMask(0);
+        if (touchOverlay != null) {
+            touchOverlay.releaseTouches();
         }
-        updateEscVisibility();
+        syncTouchOverlay();
 
         portMenuOverlay = new FrameLayout(this);
         // TH08 portmenu.rs: Color32::from_black_alpha(150).
@@ -451,6 +433,7 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         portMenuOverlay.bringToFront();
         showPortMenuMain();
+        syncTouchOverlay();
         try {
             nativeSetPortMenu(true);
         } catch (Throwable ignored) {
@@ -461,8 +444,8 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         if (!portMenuOpen) {
             return;
         }
-        if (editingTouch) {
-            finishTouchEditor();
+        if (touchEditing) {
+            finishTouchLayoutEdit();
             return;
         }
         capturingAction = -1;
@@ -475,11 +458,7 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         }
         portMenuOverlay = null;
         portMenuOpen = false;
-        if (touchControls != null && touchButtonsEnabled) {
-            touchControls.setVisibility(View.VISIBLE);
-            touchControls.bringToFront();
-        }
-        updateEscVisibility();
+        syncTouchOverlay();
         try {
             nativeSetPortMenu(false);
         } catch (Throwable ignored) {
@@ -493,8 +472,8 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
             refreshKeyButtons();
             return;
         }
-        if (editingTouch) {
-            finishTouchEditor();
+        if (touchEditing) {
+            finishTouchLayoutEdit();
             return;
         }
         if (touchScreen || physicalScreen) {
@@ -550,7 +529,7 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         addPortMenuPanel(content);
     }
 
-    /** Port menu page for the optional on-screen touch buttons. */
+    /** Port menu page for the optional on-screen touch buttons (TH15/TH10 module). */
     private void showTouchScreen() {
         touchScreen = true;
         physicalScreen = false;
@@ -560,183 +539,232 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         if (portMenuOverlay == null) {
             return;
         }
+        if (portMenuOverlay.getParent() == null && mLayout != null) {
+            mLayout.addView(portMenuOverlay, new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        portMenuOverlay.bringToFront();
         portMenuOverlay.removeAllViews();
+        syncTouchOverlay();
 
+        final boolean on = touchButtons != null && touchButtons.isEnabled();
         LinearLayout content = newPanelContent();
-        content.addView(makeTitle(getString(R.string.port_keys_title), 20));
-        content.addView(makeHint(getString(R.string.port_keys_hint)));
-        content.addView(spacer(dp(8)));
+        content.addView(makeTitle(getString(R.string.port_keys_title), 18f));
+        content.addView(spacer(pt(4)));
+        content.addView(makeTouchText(getString(R.string.port_keys_hint)));
+        content.addView(spacer(pt(12)));
 
-        Button toggle = makeButton(getString(touchButtonsEnabled
-            ? R.string.port_touch_toggle_on : R.string.port_touch_toggle_off), touchButtonsEnabled);
+        Button toggle = makeButton(getString(R.string.port_keys_title) + ": "
+            + getString(on ? R.string.port_touch_on : R.string.port_touch_off), on);
         toggle.setOnClickListener(v -> {
-            setTouchButtonsEnabled(!touchButtonsEnabled);
+            touchButtons.setEnabled(!on);
+            touchButtons.save();
+            if (touchOverlay != null) touchOverlay.releaseTouches();
+            pushOverlayMask(0);
+            pushTouchButtonsEnabled();
+            syncTouchOverlay();
             showTouchScreen();
         });
         content.addView(toggle);
-        content.addView(spacer(dp(6)));
+        content.addView(spacer(pt(4)));
 
         Button edit = makeButton(getString(R.string.port_touch_edit), false);
-        edit.setEnabled(touchButtonsEnabled);
-        edit.setAlpha(touchButtonsEnabled ? 1.0f : 0.45f);
-        edit.setOnClickListener(v -> {
-            if (touchButtonsEnabled) {
-                startTouchEditor();
-            }
-        });
+        edit.setOnClickListener(v -> beginTouchLayoutEdit());
         content.addView(edit);
-        content.addView(spacer(dp(12)));
+        content.addView(spacer(pt(4)));
 
-        Button back = makeButton(getString(R.string.port_keys_back), true);
+        Button reset = makeButton(getString(R.string.port_keys_reset), false);
+        reset.setOnClickListener(v -> {
+            touchButtons.resetLayout();
+            touchButtons.save();
+            if (touchOverlay != null) touchOverlay.invalidate();
+            syncTouchOverlay();
+            showTouchScreen();
+        });
+        content.addView(reset);
+        content.addView(spacer(pt(12)));
+
+        for (int i = 0; i < TouchButtons.COUNT; i++) {
+            final int index = i;
+            String label = TouchButtons.LABEL_RES[i] == 0
+                ? getString(R.string.touch_ctl_stick)
+                : getString(TouchButtons.LABEL_RES[i]);
+            String state = touchButtons.control(i).visible
+                ? getString(R.string.port_touch_shown) : getString(R.string.port_touch_hidden);
+            Button row = makeButton(label + "  ·  " + state, false);
+            row.setOnClickListener(v -> {
+                touchButtons.toggleVisible(index);
+                touchButtons.save();
+                if (touchOverlay != null) touchOverlay.invalidate();
+                syncTouchOverlay();
+                showTouchScreen();
+            });
+            content.addView(row);
+            content.addView(spacer(pt(3)));
+        }
+        content.addView(spacer(pt(7)));
+
+        Button back = makeButton(getString(R.string.port_keys_back), false);
         back.setOnClickListener(v -> showPortMenuMain());
         content.addView(back);
+        content.addView(spacer(pt(4)));
         addPortMenuPanel(content);
     }
 
-    // ------------------------------------------------------- layout editor
+    // ------------------------------------------------ layout editor (TH15/TH10)
 
-    private void startTouchEditor() {
-        if (editingTouch || !touchButtonsEnabled || touchControls == null || mLayout == null) {
-            return;
-        }
-        editingTouch = true;
+    private void beginTouchLayoutEdit() {
+        if (touchEditing) return;
         if (portMenuOverlay != null && portMenuOverlay.getParent() != null) {
             mLayout.removeView(portMenuOverlay);
         }
-        touchControls.setVisibility(View.VISIBLE);
-        touchControls.setEditMode(true);
-        touchControls.bringToFront();
+        touchEditing = true;
+        showTouchEditorPanel();
+        syncTouchOverlay();
+        updateTouchEditorStatus();
+    }
 
-        touchEditorBar = buildTouchEditorBar();
+    private void finishTouchLayoutEdit() {
+        if (!touchEditing) return;
+        touchEditing = false;
+        touchButtons.save();
+        if (touchOverlay != null) touchOverlay.setEditMode(false);
+        removeTouchEditorPanel();
+        showTouchScreen();
+        syncTouchOverlay();
+    }
+
+    /** Top floating editor toolbar. It never sends input bits; only edits layout. */
+    private void showTouchEditorPanel() {
+        if (touchEditPanel != null) return;
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setPadding(pt(8), pt(6), pt(8), pt(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF1B1B1B);
+        bg.setCornerRadius(Math.max(1, pt(6)));
+        bg.setStroke(Math.max(1, pt(1)), 0xFF3C3C3C);
+        panel.setBackground(bg);
+        panel.setElevation(pt(8));
+        touchEditStatus = new TextView(this);
+        touchEditStatus.setTextColor(0xFFD4D4D4);
+        touchEditStatus.setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * zoom());
+        touchEditStatus.setGravity(Gravity.CENTER);
+        touchEditStatus.setIncludeFontPadding(false);
+        touchEditStatus.setPadding(pt(4), 0, pt(4), 0);
+        panel.addView(touchEditStatus, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView help = new TextView(this);
+        help.setText(getString(R.string.port_touch_edit_hint));
+        help.setTextColor(0xFFD4D4D4);
+        help.setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * zoom());
+        help.setGravity(Gravity.CENTER);
+        help.setIncludeFontPadding(false);
+        help.setPadding(pt(6), pt(4), pt(6), pt(4));
+        help.setMaxWidth(pt(320));
+        panel.addView(help, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setGravity(Gravity.CENTER);
+        tools.addView(editorButton(getString(R.string.port_touch_smaller), () -> adjustTouchButton(0)));
+        tools.addView(editorButton(getString(R.string.port_touch_bigger), () -> adjustTouchButton(1)));
+        tools.addView(editorButton(getString(R.string.port_touch_toggle), () -> adjustTouchButton(2)));
+        tools.addView(editorButton(getString(R.string.port_touch_opacity_down), () -> adjustTouchButton(3)));
+        tools.addView(editorButton(getString(R.string.port_touch_opacity_up), () -> adjustTouchButton(4)));
+        tools.addView(editorButton(getString(R.string.port_touch_done), this::finishTouchLayoutEdit));
+        panel.addView(tools, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         params.addRule(RelativeLayout.CENTER_HORIZONTAL);
-        params.setMargins(dp(4), dp(4), dp(4), dp(4));
-        mLayout.addView(touchEditorBar, params);
-        touchEditorBar.bringToFront();
-        updateTouchEditorLabel();
+        params.setMargins(pt(8), pt(8), pt(8), pt(8));
+        mLayout.addView(panel, params);
+        panel.bringToFront();
+        touchEditPanel = panel;
     }
 
-    private void finishTouchEditor() {
-        if (!editingTouch) {
-            return;
-        }
-        editingTouch = false;
-        if (touchEditorBar != null && mLayout != null) {
-            mLayout.removeView(touchEditorBar);
-        }
-        touchEditorBar = null;
-        touchEditSelection = null;
-        touchEditHideButton = null;
-        if (touchControls != null) {
-            touchControls.setEditMode(false);
-            touchControls.setVisibility(View.GONE);
-        }
-        if (portMenuOverlay != null && mLayout != null && portMenuOverlay.getParent() == null) {
-            mLayout.addView(portMenuOverlay, new RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-        if (portMenuOverlay != null) {
-            portMenuOverlay.bringToFront();
-        }
-        showTouchScreen();
-    }
-
-    private LinearLayout buildTouchEditorBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.VERTICAL);
-        bar.setGravity(Gravity.CENTER_HORIZONTAL);
-        bar.setPadding(dp(10), dp(8), dp(10), dp(8));
-        GradientDrawable background = new GradientDrawable();
-        background.setShape(GradientDrawable.RECTANGLE);
-        background.setCornerRadius(dp(16));
-        background.setColor(0xF0181820);
-        background.setStroke(Math.max(1, dp(1)), 0x55FFFFFF);
-        bar.setBackground(background);
-
-        bar.addView(makeHint(getString(R.string.port_touch_edit_hint)));
-        touchEditSelection = makeHint("");
-        touchEditSelection.setTextColor(0xFFFFD27A);
-        bar.addView(touchEditSelection);
-
-        LinearLayout row1 = new LinearLayout(this);
-        row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.setGravity(Gravity.CENTER);
-        touchEditHideButton = makeCompactButton(getString(R.string.port_touch_hide), false);
-        touchEditHideButton.setOnClickListener(v -> {
-            if (touchControls != null) {
-                touchControls.toggleSelectedVisibility();
-            }
-        });
-        row1.addView(touchEditHideButton);
-        Button smaller = makeCompactButton(getString(R.string.port_touch_smaller), false);
-        smaller.setOnClickListener(v -> {
-            if (touchControls != null) touchControls.adjustSelectedSize(-8);
-        });
-        row1.addView(smaller);
-        Button bigger = makeCompactButton(getString(R.string.port_touch_bigger), false);
-        bigger.setOnClickListener(v -> {
-            if (touchControls != null) touchControls.adjustSelectedSize(8);
-        });
-        row1.addView(bigger);
-        Button opaqueDown = makeCompactButton(getString(R.string.port_touch_opacity_down), false);
-        opaqueDown.setOnClickListener(v -> {
-            if (touchControls != null) touchControls.adjustSelectedOpacity(-0.1f);
-        });
-        row1.addView(opaqueDown);
-        Button opaqueUp = makeCompactButton(getString(R.string.port_touch_opacity_up), false);
-        opaqueUp.setOnClickListener(v -> {
-            if (touchControls != null) touchControls.adjustSelectedOpacity(0.1f);
-        });
-        row1.addView(opaqueUp);
-        bar.addView(row1);
-
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        row2.setGravity(Gravity.CENTER);
-        Button reset = makeCompactButton(getString(R.string.port_keys_reset), false);
-        reset.setOnClickListener(v -> {
-            if (touchControls != null) {
-                touchControls.resetLayout();
-                updateTouchEditorLabel();
-            }
-        });
-        row2.addView(reset);
-        Button done = makeCompactButton(getString(R.string.port_touch_done), true);
-        done.setOnClickListener(v -> finishTouchEditor());
-        row2.addView(done);
-        bar.addView(row2);
-        return bar;
-    }
-
-    private void updateTouchEditorLabel() {
-        if (!editingTouch || touchControls == null || touchEditSelection == null) {
-            return;
-        }
-        int selected = touchControls.selected();
-        String name = getString(TouchLayout.LABEL_RES[selected]);
-        if (!touchControls.selectedVisible()) {
-            name = name + " (" + getString(R.string.port_touch_hidden) + ")";
-        }
-        touchEditSelection.setText(getString(R.string.port_touch_selected, name));
-        if (touchEditHideButton != null) {
-            touchEditHideButton.setText(touchControls.selectedVisible()
-                ? R.string.port_touch_hide : R.string.port_touch_show);
-        }
-    }
-
-    private Button makeCompactButton(String text, boolean primary) {
-        Button button = makeButton(text, primary);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+    private Button editorButton(String label, Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * zoom());
+        b.setTextColor(0xFFC8C8C8);
+        b.setTypeface(Typeface.DEFAULT);
+        b.setIncludeFontPadding(false);
+        b.setPadding(pt(8), pt(2), pt(8), pt(2));
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(pt(20));
+        b.setMinimumHeight(pt(20));
+        b.setElevation(0f);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(Math.max(1, pt(2)));
+        bg.setColor(0xFF3C3C3C);
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(dp(3), dp(2), dp(3), dp(2));
-        button.setLayoutParams(params);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        button.setMinHeight(dp(34));
-        button.setMinimumHeight(dp(34));
-        button.setPadding(dp(9), dp(4), dp(9), dp(4));
-        return button;
+        lp.setMargins(pt(4), pt(1), pt(4), pt(1));
+        b.setLayoutParams(lp);
+        b.setOnClickListener(v -> action.run());
+        return b;
+    }
+
+    private void adjustTouchButton(int operation) {
+        int index = touchOverlay == null ? -1 : touchOverlay.selectedIndex();
+        if (index < 0 || index >= TouchButtons.COUNT) return;
+        int width = touchOverlay.getWidth(), height = touchOverlay.getHeight();
+        float density = getResources().getDisplayMetrics().density;
+        switch (operation) {
+            case 0: touchButtons.resizeBy(index, -TouchButtons.SIZE_STEP_DP, density, width, height); break;
+            case 1: touchButtons.resizeBy(index, TouchButtons.SIZE_STEP_DP, density, width, height); break;
+            case 2: touchButtons.toggleVisible(index); break;
+            case 3: touchButtons.opacityBy(index, -TouchButtons.OPACITY_STEP); break;
+            case 4: touchButtons.opacityBy(index, TouchButtons.OPACITY_STEP); break;
+            default: return;
+        }
+        touchButtons.save();
+        touchOverlay.invalidate();
+        updateTouchEditorStatus();
+    }
+
+    private void updateTouchEditorStatus() {
+        if (touchEditStatus == null || touchOverlay == null) return;
+        int index = touchOverlay.selectedIndex();
+        if (index < 0 || index >= TouchButtons.COUNT) {
+            touchEditStatus.setText(getString(R.string.port_touch_edit_hint));
+            return;
+        }
+        TouchButtons.Control c = touchButtons.control(index);
+        String label = TouchButtons.LABEL_RES[index] == 0
+            ? getString(R.string.touch_ctl_stick)
+            : getString(TouchButtons.LABEL_RES[index]);
+        touchEditStatus.setText(getString(R.string.port_touch_selected,
+            label, Math.round(c.diameterDp), Math.round(c.opacity * 100f),
+            getString(c.visible ? R.string.port_touch_shown : R.string.port_touch_hidden)));
+    }
+
+    private void removeTouchEditorPanel() {
+        if (touchEditPanel == null) return;
+        ViewGroup parent = (ViewGroup) touchEditPanel.getParent();
+        if (parent != null) parent.removeView(touchEditPanel);
+        touchEditPanel = null;
+        touchEditStatus = null;
+    }
+
+    /** TH15 touch-page help: 13 pt, normal text colour. */
+    private TextView makeTouchText(String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * zoom());
+        view.setTextColor(0xFFD4D4D4);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(0, pt(1), 0, pt(1));
+        view.setMaxWidth(pt(310));
+        return view;
     }
 
     // -------------------------------------- physical keyboard / pad remapping

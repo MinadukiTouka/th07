@@ -43,6 +43,27 @@ bool g_SettingsLoaded = false;
 // enabled (port menu -> Touch controls layout) every finger event on the SDL
 // surface is ignored and the gesture policy is switched off completely.
 std::atomic<bool> g_OverlayButtons{false};
+// TH15 bit layout pushed from Java TouchButtonOverlay.current mask
+// (Shot 1, Bomb 2, Focus 8, Up 0x10, Down 0x20, Left 0x40, Right 0x80,
+// Pause 0x100, Skip 0x200, Confirm 0x80000).
+std::atomic<u32> g_OverlayActions{0};
+
+u16 OverlayButtonBits()
+{
+    const u32 mask = g_OverlayActions.load(std::memory_order_acquire);
+    u16 buttons = 0;
+    if (mask & 0x00001u) buttons |= TH_BUTTON_SHOOT;  // Z
+    if (mask & 0x00002u) buttons |= TH_BUTTON_BOMB;   // X
+    if (mask & 0x00008u) buttons |= TH_BUTTON_FOCUS;  // Shift
+    if (mask & 0x00010u) buttons |= TH_BUTTON_UP;
+    if (mask & 0x00020u) buttons |= TH_BUTTON_DOWN;
+    if (mask & 0x00040u) buttons |= TH_BUTTON_LEFT;
+    if (mask & 0x00080u) buttons |= TH_BUTTON_RIGHT;
+    if (mask & 0x00100u) buttons |= TH_BUTTON_MENU;   // Esc / back
+    if (mask & 0x00200u) buttons |= TH_BUTTON_SKIP;   // Ctrl
+    if (mask & 0x80000u) buttons |= TH_BUTTON_ENTER;
+    return buttons;
+}
 
 bool IsGameplayContext()
 {
@@ -229,6 +250,11 @@ void Touch::SetOverlayButtonsEnabled(bool enabled)
     g_OverlayButtons.store(enabled, std::memory_order_release);
 }
 
+void Touch::SetOverlayActions(u32 mask)
+{
+    g_OverlayActions.store(mask, std::memory_order_release);
+}
+
 void Touch::CancelTouches()
 {
     g_Gestures.reset();
@@ -331,7 +357,7 @@ u16 Touch::GetButtonBits()
         {
             g_UsedThisRun = true;
         }
-        return 0;
+        return OverlayButtonBits();
     }
 
     g_Gestures.enabled = true;
@@ -367,7 +393,7 @@ u16 Touch::GetButtonBits()
     {
         g_BombedWithTouch = true;
     }
-    return buttons;
+    return buttons | OverlayButtonBits();
 }
 
 bool Touch::IsFocus()
@@ -412,5 +438,12 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_zun_th07_PerfectCherryBlossom_nativeSetTouchButtons(JNIEnv *, jclass, jboolean enabled)
 {
     Touch::SetOverlayButtonsEnabled(enabled != 0);
+}
+
+// TH15-style action mask from the on-screen buttons overlay (TouchButtonOverlay).
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th07_PerfectCherryBlossom_nativeSetOverlayActions(JNIEnv *, jclass, jint mask)
+{
+    Touch::SetOverlayActions((u32)mask);
 }
 #endif

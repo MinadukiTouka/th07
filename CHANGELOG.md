@@ -33,18 +33,27 @@
   4 → (TH07 extra: physical keys) → 4 → small weak key-back hint → 8 →
   Controller line → 4 → small weak version line; sizes use the TH08 zoom
   (640x480 reference) and neutral egui dark buttons (no pink accent).
-- Android: optional **on-screen touch buttons** in the port menu (TH08-style
-  touch overlay). The buttons are **OFF by default** and can only be switched on
-  manually on the port menu's On-screen buttons page. Four action buttons are
-  drawn over the game with key-name labels: "Z" (Shot, sends Z), "B" (Bomb,
-  sends X), "Shift" (Focus, sends Shift) and Skip (sends Ctrl). The displayed
-  labels changed but the internal key mapping is unchanged. Pause and Menu are
-  not part of the overlay or its editor: pause/back and the port menu always use
-  the fixed corner Esc + ≡ pair, which cannot be moved or customized.
-  The buttons' layout is customizable: drag to move, tap to
-  select, then resize / change opacity / hide or show, with restore defaults.
-  Layout is saved in the port prefs. The port menu follows the launcher UI
-  language (en / zh / ja).
+- Android: optional **on-screen touch buttons** (OFF by default, enabled from
+  the port menu). The custom-layout module is now copied from the TH15/TH10
+  ports: `TouchButtons.java` (TH15's revised six-control set: Z Shot, B Bomb,
+  Shift Focus, joystick movement, Enter Confirm hidden by default, Skip hidden
+  by default; normalized centres, dp diameters, 0..1 opacity, 40-132 dp,
+  8 dp size step, 0.10 opacity step, disabled opacity 0.20) and
+  `TouchButtonOverlay.java` (full-screen Canvas overlay; every finger maps to
+  its own control; edit mode dims the screen with 0x66000000, shows hidden
+  controls as ghosts, drags the selected control and sends no game bits). The
+  top floating editor bar is TH15's: selected status "Selected: label · N dp ·
+  N% · Shown/Hidden" plus Smaller, Larger, Show / Hide, Less opaque, More
+  opaque and Done; the touch page has the main switch, "Edit buttons and
+  layout…", "Restore default layout" and one show/hide row per control. The
+  touch page follows the launcher UI language (en / zh / ja) with TH15's
+  strings. Only the selected-control highlight colour differs: sakura pink
+  `0xFFFFB7C5` instead of TH15's `0xFFFFF6D9` / TH10's green. The same TH15
+  action mask is pushed to native through `nativeSetOverlayActions` and mapped
+  to TH07's buttons (Shot, Bomb, Focus, Up/Down/Left/Right, Enter, Skip, Esc).
+  Layout is stored in the `port` prefs (`touch_button_layout`), enabled state
+  keeps the existing `touch_buttons` pref. Pause/Back stays the fixed corner
+  Esc + ≡ pair, not movable or customizable.
 - Android: physical **keyboard / controller button remapping** (kept as an
   additional v1.2.0 feature): the port menu's Physical keys page binds Shoot,
   Bomb, Focus, Pause, Skip and the four directions to a keyboard key or pad
