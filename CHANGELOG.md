@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 - 2026-12-27 (not built yet)
+## 1.2.0 - 2026-12-27
 
 - Android: TH08-style in-game **port menu**. A 600 ms long press on the round
   on-screen Esc button, or on a physical Esc key, opens an overlay on top of the
