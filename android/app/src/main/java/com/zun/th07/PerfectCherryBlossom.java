@@ -307,6 +307,11 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
                 mLayout.addView(touchControls, new RelativeLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
+            if (portMenuOpen && !editingTouch) {
+                // Hiding the view mid-touch may not deliver ACTION_CANCEL, so
+                // release any held virtual keys explicitly before the menu.
+                touchControls.cancelPending();
+            }
             touchControls.setVisibility(portMenuOpen && !editingTouch ? View.GONE : View.VISIBLE);
             touchControls.bringToFront();
         } else {
@@ -444,6 +449,7 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         portKeysStatus = null;
         keyButtons = null;
         if (touchControls != null) {
+            touchControls.cancelPending();
             touchControls.setVisibility(View.GONE);
         }
         updateEscVisibility();

@@ -286,6 +286,10 @@ final class TouchControlsView extends FrameLayout {
         float half = size / 2f;
         float cx = Math.max(half, Math.min(getWidth() - half, layout.x[index] * getWidth()));
         float cy = Math.max(half, Math.min(getHeight() - half, layout.y[index] * getHeight()));
+        // Keep the saved centre inside the screen too: growing a button near an
+        // edge is clamped here rather than leaving an off-screen centre behind.
+        layout.x[index] = TouchLayout.clamp01(cx / getWidth());
+        layout.y[index] = TouchLayout.clamp01(cy / getHeight());
         int left = Math.round(cx - size / 2f);
         int top = Math.round(cy - size / 2f);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);

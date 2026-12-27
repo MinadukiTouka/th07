@@ -122,6 +122,11 @@ final class PortKeyMap {
 
     /** Returns -1 on success, otherwise the action already using this key. */
     int bind(int action, int keyCode) {
+        // Esc stays the pause / long-press-port-menu gesture; it cannot be
+        // taken over by another action (Pause itself may still move elsewhere).
+        if (action != MENU && keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            return MENU;
+        }
         for (int i = 0; i < COUNT; i++) {
             if (i != action && keys[i] == keyCode) {
                 return i;

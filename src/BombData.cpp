@@ -395,6 +395,9 @@ void BombData::BombReimuACalcFocus(Player *player)
         }
     }
     player->playerState = PLAYER_STATE_INVULNERABLE;
+    // All orbs home on the same point this frame: resolve it once instead of
+    // scanning the enemy list again for every active orb.
+    targetPos = ReimuAFocusBombTarget(player);
     for (i = 0, subInfo = bombInfo->subInfo; i < 8; i++, subInfo++)
     {
         if (subInfo->state == 0)
@@ -406,7 +409,6 @@ void BombData::BombReimuACalcFocus(Player *player)
         {
             if (bombInfo->bombTimer.HasTicked())
             {
-                targetPos = ReimuAFocusBombTarget(player);
                 tmpFloat2 = targetPos.x - subInfo->pos.x;
                 tmpFloat3 = targetPos.y - subInfo->pos.y;
                 tmpFloat1 =

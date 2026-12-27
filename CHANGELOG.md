@@ -24,6 +24,11 @@
   stage's preloaded BGM buffers, and asks the Android allocator to return free
   pages (`mallopt(M_PURGE)` when available). The replay-motion sidecar vectors
   release their capacity when the run ends and its replay has been handled.
+- Logic/perf cleanup: the focused Bomb resolves its homing target once per
+  frame instead of rescanning the enemy list for every orb; opening the port
+  menu cancels held on-screen keys before hiding the touch view (no stuck key
+  state); saved touch-button centres are clamped inside the screen after a
+  resize; Esc cannot be taken over by another action in the physical remap.
 - Planned versionName 1.2.0 / versionCode 10200.
 
 ## 1.1.1 - 2026-12-23
