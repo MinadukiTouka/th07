@@ -60,11 +60,11 @@
     <string name="port_menu_title">移植菜单</string>
     <string name="port_menu_paused">游戏已暂停</string>
     <string name="port_menu_resume">继续游戏</string>
-    <string name="port_menu_keys">实体按键</string>
+    <string name="port_menu_keys">触屏按键</string>
     <string name="port_menu_hint">长按 Esc 打开本菜单 · 返回键关闭</string>
     <string name="port_menu_version">TH07 Android 移植版 v%1$s</string>
-    <string name="port_keys_title">实体按键设置</string>
-    <string name="port_keys_hint">点选一项，然后按下键盘或手柄上的按键即可绑定。</string>
+    <string name="port_keys_title">触屏按键</string>
+    <string name="port_keys_hint">在屏幕上显示的触屏按键。默认关闭，只能在这里手动打开。</string>
     <string name="port_keys_back">返回</string>
     <string name="port_keys_reset">恢复默认</string>
     <string name="port_keys_waiting">请按键…</string>
@@ -79,4 +79,24 @@
     <string name="port_key_down">下</string>
     <string name="port_key_left">左</string>
     <string name="port_key_right">右</string>
+
+    <string name="port_touch_toggle_on">触屏按键：开启</string>
+    <string name="port_touch_toggle_off">触屏按键：关闭</string>
+    <string name="port_touch_edit">自定义布局</string>
+    <string name="port_touch_edit_hint">拖动按钮调整位置；点选按钮后，用工具条调整大小、透明度或显示/隐藏。</string>
+    <string name="port_touch_done">完成</string>
+    <string name="port_touch_hide">隐藏</string>
+    <string name="port_touch_show">显示</string>
+    <string name="port_touch_smaller">缩小</string>
+    <string name="port_touch_bigger">放大</string>
+    <string name="port_touch_opacity_down">更透明</string>
+    <string name="port_touch_opacity_up">更清晰</string>
+    <string name="port_touch_selected">当前：%1$s</string>
+    <string name="port_touch_hidden">已隐藏</string>
+    <string name="touch_ctl_shot">射击</string>
+    <string name="touch_ctl_bomb">炸弹</string>
+    <string name="touch_ctl_focus">低速</string>
+    <string name="touch_ctl_skip">跳过</string>
+    <string name="touch_ctl_pause">暂停</string>
+    <string name="touch_ctl_menu">菜单</string>
 </resources>

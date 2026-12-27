@@ -6,12 +6,14 @@
   on-screen Esc button, or on a physical Esc key, opens an overlay on top of the
   held game; the game loop and audio engine are suspended and resumed on close.
   A short Esc tap still sends the game's normal pause/back key.
-- Android: **physical button mapping** in the port menu. Keyboard keys and
-  controller buttons can be rebound for Shoot, Bomb, Focus, Pause, Skip and the
-  four directions; after a rebind the action's old default keys stop acting
-  (short Esc still pauses/goes back). Bindings are saved in the port prefs and
-  can be restored to the defaults. The overlay follows the launcher UI language
-  (en / zh / ja).
+- Android: optional **on-screen touch buttons** in the port menu (TH08-style
+  touch overlay). The buttons are **OFF by default** and can only be switched on
+  manually on the port menu's On-screen buttons page. Shot, Bomb, Focus, Skip,
+  Pause and Menu buttons are drawn over the game; Pause tap = Esc, long-press =
+  port menu, Menu = port menu. Their layout is customizable: drag to move, tap to
+  select, then resize / change opacity / hide or show, with restore defaults.
+  Layout is saved in the port prefs. The port menu follows the launcher UI
+  language (en / zh / ja).
 - End of every stage: an explicit release sweep covers the stage-owned ANM
   slots (background, stage enemies/effects/text/faces), drops the finished
   stage's preloaded BGM buffers, and asks the Android allocator to return free

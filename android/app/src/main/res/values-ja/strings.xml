@@ -60,11 +60,11 @@
     <string name="port_menu_title">ポートメニュー</string>
     <string name="port_menu_paused">ゲームを一時停止中</string>
     <string name="port_menu_resume">ゲームに戻る</string>
-    <string name="port_menu_keys">物理ボタン</string>
+    <string name="port_menu_keys">画面上のボタン</string>
     <string name="port_menu_hint">Esc 長押しでこのメニューを開く · 戻るで閉じる</string>
     <string name="port_menu_version">TH07 Android 移植版 v%1$s</string>
-    <string name="port_keys_title">物理ボタン設定</string>
-    <string name="port_keys_hint">項目をタップしてから、キーボードのキーかコントローラーのボタンを押してください。</string>
+    <string name="port_keys_title">画面上のボタン</string>
+    <string name="port_keys_hint">画面に表示するタッチボタンです。初期状態はオフで、ここで手動でオンにします。</string>
     <string name="port_keys_back">戻る</string>
     <string name="port_keys_reset">デフォルトに戻す</string>
     <string name="port_keys_waiting">キーを押してください…</string>
@@ -79,4 +79,24 @@
     <string name="port_key_down">下</string>
     <string name="port_key_left">左</string>
     <string name="port_key_right">右</string>
+
+    <string name="port_touch_toggle_on">画面上のボタン：オン</string>
+    <string name="port_touch_toggle_off">画面上のボタン：オフ</string>
+    <string name="port_touch_edit">レイアウトを調整</string>
+    <string name="port_touch_edit_hint">ボタンをドラッグして移動。タップして選択し、バーのボタンで大きさ・透明度・表示/非表示を変更します。</string>
+    <string name="port_touch_done">完了</string>
+    <string name="port_touch_hide">隠す</string>
+    <string name="port_touch_show">表示</string>
+    <string name="port_touch_smaller">小さく</string>
+    <string name="port_touch_bigger">大きく</string>
+    <string name="port_touch_opacity_down">薄くする</string>
+    <string name="port_touch_opacity_up">濃くする</string>
+    <string name="port_touch_selected">選択中：%1$s</string>
+    <string name="port_touch_hidden">非表示</string>
+    <string name="touch_ctl_shot">射撃</string>
+    <string name="touch_ctl_bomb">ボム</string>
+    <string name="touch_ctl_focus">低速</string>
+    <string name="touch_ctl_skip">スキップ</string>
+    <string name="touch_ctl_pause">ポーズ</string>
+    <string name="touch_ctl_menu">メニュー</string>
 </resources>

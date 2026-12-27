@@ -149,10 +149,12 @@ speed limit). Tap during dialogue to advance.
 
 Long-press the round Esc button (600 ms) — or a physical Esc key — to open the
 port menu (as in the TH08 port). The game is held and its audio paused while the
-menu is open. Besides Resume, the menu's Physical buttons page rebinds the
-physical keyboard or controller buttons for Shoot, Bomb, Focus, Pause, Skip and
-the four directions; bindings are saved and can be restored to defaults. Short
-Esc still pauses/goes back as usual.
+menu is open. The menu's On-screen buttons page turns on an optional TH08-style
+touch overlay (OFF by default): Shoot, Bomb, Focus, Skip, Pause and Menu buttons
+drawn on the screen. Pause tap sends Esc and its long-press opens the port menu;
+Menu opens the port menu directly. Customize layout there by dragging a button,
+then resizing, changing its opacity or hiding/showing it; defaults can be
+restored and everything is saved. Short Esc still pauses/goes back as usual.
 
 Touch-drag movement is also written to a port-only `.rpyv` sidecar next to the
 replay (the same approach as the TH08 and TH10 ports). The `.rpy` file keeps the
