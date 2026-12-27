@@ -117,6 +117,8 @@ struct SoundPlayer
     ZunResult ReopenBGM(const char *name);
     ZunResult StartBGM(const char *path);
     void StopBGM();
+    void SuspendForPortMenu();
+    void ResumeAfterPortMenu();
 
     void FadeOut(f32 duration)
     {

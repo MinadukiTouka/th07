@@ -14,10 +14,12 @@
 #include "FileSystem.hpp"
 #include "GameErrorContext.hpp"
 #include "GameManager.hpp"
+#include "PortMenu.hpp"
 #include "ScreenEffect.hpp"
 #include "SoundPlayer.hpp"
 #include "Stage.hpp"
 #include "Supervisor.hpp"
+#include "Touch.hpp"
 #include "graphics/Gles.hpp"
 #include "graphics/ZunGraphics.hpp"
 
@@ -65,6 +67,31 @@ RenderResult GameWindow::Render()
         SDL_WaitEventTimeout(nullptr, 1000);
 #endif
         return RENDER_RESULT_KEEP_RUNNING;
+    }
+
+    // TH08-style port menu: while the Android overlay is open the game is
+    // held on its last frame and the audio engine is stopped. Do not consume
+    // the elapsed menu time when the menu closes.
+    static bool s_PortMenuWasOpen = false;
+    if (PortMenu::IsOpen())
+    {
+        if (!s_PortMenuWasOpen)
+        {
+            s_PortMenuWasOpen = true;
+            Touch::CancelTouches();
+            g_SoundPlayer.SuspendForPortMenu();
+        }
+        this->ResetAccumulator();
+        SDL_DelayNS(1000000000 / 60);
+        return RENDER_RESULT_KEEP_RUNNING;
+    }
+    if (s_PortMenuWasOpen)
+    {
+        s_PortMenuWasOpen = false;
+        Controller::ResetKeyboard();
+        Touch::CancelTouches();
+        g_SoundPlayer.ResumeAfterPortMenu();
+        this->ResetAccumulator();
     }
 
     const f64 targetDt = 1.0 / 60.0;

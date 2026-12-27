@@ -145,7 +145,14 @@ shoot; hold a second finger to focus. Bomb by tapping the black bar on your
 dominant-hand side (right side by default); pause and go back with the round Esc
 button in the top corner of that hand, or with four fingers. The start screen
 can flip the handedness and enable cheat movement (1:1 drag without the focus
-speed limit). Hold a finger for 0.5 s during dialogue to skip.
+speed limit). Tap during dialogue to advance.
+
+Long-press the round Esc button (600 ms) — or a physical Esc key — to open the
+port menu (as in the TH08 port). The game is held and its audio paused while the
+menu is open. Besides Resume, the menu's Physical buttons page rebinds the
+physical keyboard or controller buttons for Shoot, Bomb, Focus, Pause, Skip and
+the four directions; bindings are saved and can be restored to defaults. Short
+Esc still pauses/goes back as usual.
 
 Touch-drag movement is also written to a port-only `.rpyv` sidecar next to the
 replay (the same approach as the TH08 and TH10 ports). The `.rpy` file keeps the

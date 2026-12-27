@@ -55,5 +55,28 @@
     <string name="ok">OK</string>
     <string name="cancel">キャンセル</string>
 
-    <string name="controls_help">タッチ：ドラッグで移動＋射撃、2 本目の指で低速。\nボム：利き手側の黒帯（右利きなら右側）をタップ。\n利き手側の上部に丸い Esc ボタン。4 本指でも Esc。\n会話中 0.5 秒長押しでスキップ。</string>
+    <string name="controls_help">タッチ：ドラッグで移動＋射撃、2 本目の指で低速。\nボム：利き手側の黒帯（右利きなら右側）をタップ。\n利き手側の上部に丸い Esc ボタン。4 本指でも Esc。\n会話中はタップで次の文へ。丸い Esc の長押しでポートメニュー（物理ボタン設定）。</string>
+
+    <string name="port_menu_title">ポートメニュー</string>
+    <string name="port_menu_paused">ゲームを一時停止中</string>
+    <string name="port_menu_resume">ゲームに戻る</string>
+    <string name="port_menu_keys">物理ボタン</string>
+    <string name="port_menu_hint">Esc 長押しでこのメニューを開く · 戻るで閉じる</string>
+    <string name="port_menu_version">TH07 Android 移植版 v%1$s</string>
+    <string name="port_keys_title">物理ボタン設定</string>
+    <string name="port_keys_hint">項目をタップしてから、キーボードのキーかコントローラーのボタンを押してください。</string>
+    <string name="port_keys_back">戻る</string>
+    <string name="port_keys_reset">デフォルトに戻す</string>
+    <string name="port_keys_waiting">キーを押してください…</string>
+    <string name="port_keys_duplicate">「%1$s」で使用中</string>
+    <string name="port_keys_row">%1$s    %2$s</string>
+    <string name="port_key_shoot">射撃</string>
+    <string name="port_key_bomb">ボム</string>
+    <string name="port_key_focus">低速</string>
+    <string name="port_key_menu">ポーズ</string>
+    <string name="port_key_skip">スキップ</string>
+    <string name="port_key_up">上</string>
+    <string name="port_key_down">下</string>
+    <string name="port_key_left">左</string>
+    <string name="port_key_right">右</string>
 </resources>

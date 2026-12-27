@@ -33,6 +33,7 @@ set(SOURCES
     src/MusicRoom.cpp
     src/Player.cpp
     src/PortConfig.cpp
+    src/PortMenu.cpp
     src/ReplayManager.cpp
     src/ReplayMotion.cpp
     src/ResultScreen.cpp

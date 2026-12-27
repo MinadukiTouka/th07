@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0 - 2026-12-27 (not built yet)
+
+- Android: TH08-style in-game **port menu**. A 600 ms long press on the round
+  on-screen Esc button, or on a physical Esc key, opens an overlay on top of the
+  held game; the game loop and audio engine are suspended and resumed on close.
+  A short Esc tap still sends the game's normal pause/back key.
+- Android: **physical button mapping** in the port menu. Keyboard keys and
+  controller buttons can be rebound for Shoot, Bomb, Focus, Pause, Skip and the
+  four directions; after a rebind the action's old default keys stop acting
+  (short Esc still pauses/goes back). Bindings are saved in the port prefs and
+  can be restored to the defaults. The overlay follows the launcher UI language
+  (en / zh / ja).
+- Planned versionName 1.2.0 / versionCode 10200.
+
 ## 1.1.1 - 2026-12-23
 
 - Fix Reimu A's focused bomb homing onto Reimu instead of enemies: resolve the

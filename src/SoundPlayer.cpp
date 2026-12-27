@@ -671,6 +671,24 @@ void SoundPlayer::StopBGM()
     }
 }
 
+// TH08-style in-game port menu: the whole game is held, so hold the audio
+// device as well instead of letting the current BGM/SE keep playing.
+void SoundPlayer::SuspendForPortMenu()
+{
+    if (this->engine)
+    {
+        ma_engine_stop(this->engine);
+    }
+}
+
+void SoundPlayer::ResumeAfterPortMenu()
+{
+    if (this->engine)
+    {
+        ma_engine_start(this->engine);
+    }
+}
+
 ZunResult SoundPlayer::InitSoundBuffers()
 {
     i32 i;
