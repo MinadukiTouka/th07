@@ -55,13 +55,13 @@
     <string name="ok">确定</string>
     <string name="cancel">取消</string>
 
-    <string name="controls_help">触屏：拖动移动并射击，第二根手指 = 低速。\nBomb：点惯用手一侧的黑边（右手为右侧）。\n角落有 ≡ 菜单键和圆形 Esc 键：Esc 暂停/返回，长按 ≡ 0.6 秒打开移植菜单。\n对话中点按 = 继续下一句。</string>
+    <string name="controls_help">触屏：拖动移动并射击，第二根手指 = 低速。\nBomb：点惯用手一侧的黑边（右手为右侧）。\n角落有 ≡ 菜单键和圆形 Esc 键：点按 ≡ 打开移植菜单；Esc 暂停/返回。\n对话中点按 = 继续下一句。</string>
 
     <string name="port_menu_title">移植菜单</string>
     <string name="port_menu_paused">游戏已暂停</string>
     <string name="port_menu_resume">继续游戏</string>
     <string name="port_menu_keys">触屏按键</string>
-    <string name="port_menu_hint">长按 ≡ 菜单键 0.6 秒打开本菜单 · 返回键关闭</string>
+    <string name="port_menu_hint">点按 ≡ 菜单键打开本菜单 · 返回键关闭</string>
     <string name="port_menu_version">TH07 Android 移植版 v%1$s</string>
     <string name="port_keys_title">触屏按键</string>
     <string name="port_keys_hint">在屏幕上显示的触屏按键。默认关闭，只能在这里手动打开。</string>

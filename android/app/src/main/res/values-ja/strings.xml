@@ -55,13 +55,13 @@
     <string name="ok">OK</string>
     <string name="cancel">キャンセル</string>
 
-    <string name="controls_help">タッチ：ドラッグで移動＋射撃、2 本目の指で低速。\nボム：利き手側の黒帯（右利きなら右側）をタップ。\n隅に ≡ メニューキーと丸い Esc キー：Esc はポーズ/戻る、≡ を 0.6 秒長押しでポートメニュー。\n会話中はタップで次の文へ。</string>
+    <string name="controls_help">タッチ：ドラッグで移動＋射撃、2 本目の指で低速。\nボム：利き手側の黒帯（右利きなら右側）をタップ。\n隅に ≡ メニューキーと丸い Esc キー：≡ をタップでポートメニュー、Esc はポーズ/戻る。\n会話中はタップで次の文へ。</string>
 
     <string name="port_menu_title">ポートメニュー</string>
     <string name="port_menu_paused">ゲームを一時停止中</string>
     <string name="port_menu_resume">ゲームに戻る</string>
     <string name="port_menu_keys">画面上のボタン</string>
-    <string name="port_menu_hint">≡ メニューキーを 0.6 秒長押しでこのメニューを開く · 戻るで閉じる</string>
+    <string name="port_menu_hint">≡ メニューキーをタップしてこのメニューを開く · 戻るで閉じる</string>
     <string name="port_menu_version">TH07 Android 移植版 v%1$s</string>
     <string name="port_keys_title">画面上のボタン</string>
     <string name="port_keys_hint">画面に表示するタッチボタンです。初期状態はオフで、ここで手動でオンにします。</string>

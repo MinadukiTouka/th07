@@ -42,23 +42,12 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     private static final String KEY_LEFT_HANDED = "left_handed";
     private static final String KEY_UI_LANGUAGE = "ui_language";
     private static final String KEY_TOUCH_BUTTONS = "touch_buttons";
-    private static final long ESC_LONG_PRESS_MS = 600;
-
     private static native void nativeSetPortMenu(boolean open);
 
     private Button escButton;
     private Button escMenuButton;
     private LinearLayout escOverlay;
     private Handler handler;
-
-    // Long-press detection (600 ms) for the dedicated menu key (TH15 corner ≡ /
-    // KEYCODE_MENU). Esc itself is a plain Esc key.
-    private Runnable menuButtonHoldRunnable;
-    private Runnable menuKeyHoldRunnable;
-    private boolean menuButtonHeld;
-    private boolean menuButtonLongPressed;
-    private boolean menuKeyHeld;
-    private boolean menuKeyLongPressed;
 
     // Port menu overlay (views added on top of SDLActivity's mLayout).
     private FrameLayout portMenuOverlay;
@@ -105,18 +94,6 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         touchButtonsEnabled = getSharedPreferences(PREFS, MODE_PRIVATE)
             .getBoolean(KEY_TOUCH_BUTTONS, false);
         keyMap = new PortKeyMap(this);
-        menuButtonHoldRunnable = () -> {
-            if (menuButtonHeld && !portMenuOpen) {
-                menuButtonLongPressed = true;
-                openPortMenu();
-            }
-        };
-        menuKeyHoldRunnable = () -> {
-            if (menuKeyHeld && !portMenuOpen) {
-                menuKeyLongPressed = true;
-                openPortMenu();
-            }
-        };
         addEscOverlay();
         if (touchButtonsEnabled) {
             syncTouchControls();
@@ -131,7 +108,6 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
 
     @Override
     protected void onPause() {
-        cancelEscTimers();
         if (touchControls != null) {
             touchControls.cancelPending();
         }
@@ -140,7 +116,6 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
 
     @Override
     protected void onDestroy() {
-        cancelEscTimers();
         if (touchControls != null) {
             touchControls.cancelPending();
         }
@@ -158,22 +133,10 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) {
-            cancelEscTimers();
             if (touchControls != null) {
                 touchControls.cancelPending();
             }
         }
-    }
-
-    private void cancelEscTimers() {
-        if (handler != null) {
-            if (menuButtonHoldRunnable != null) handler.removeCallbacks(menuButtonHoldRunnable);
-            if (menuKeyHoldRunnable != null) handler.removeCallbacks(menuKeyHoldRunnable);
-        }
-        menuButtonHeld = false;
-        menuButtonLongPressed = false;
-        menuKeyHeld = false;
-        menuKeyLongPressed = false;
     }
 
     private boolean isLeftHanded() {
@@ -195,7 +158,11 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
 
         escMenuButton = makeCornerMenuButton();
         escButton = makeCornerEscButton();
-        bindCornerMenuButton(escMenuButton);
+        escMenuButton.setOnClickListener(v -> {
+            if (!portMenuOpen) {
+                openPortMenu();
+            }
+        });
         escButton.setOnClickListener(v -> {
             if (!portMenuOpen) {
                 tapEsc();
@@ -251,38 +218,6 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         lp.leftMargin = dp(4);
         b.setLayoutParams(lp);
         return b;
-    }
-
-    /**
-     * Hold the ≡ menu button for 600 ms to open the port menu. A short tap on
-     * the menu button does nothing; Esc is only Esc.
-     */
-    private void bindCornerMenuButton(Button b) {
-        b.setOnTouchListener((v, event) -> {
-            switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                v.setPressed(true);
-                menuButtonHeld = true;
-                menuButtonLongPressed = false;
-                handler.removeCallbacks(menuButtonHoldRunnable);
-                handler.postDelayed(menuButtonHoldRunnable, ESC_LONG_PRESS_MS);
-                return true;
-            case MotionEvent.ACTION_UP:
-                v.setPressed(false);
-                handler.removeCallbacks(menuButtonHoldRunnable);
-                menuButtonHeld = false;
-                menuButtonLongPressed = false;
-                return true;
-            case MotionEvent.ACTION_CANCEL:
-                v.setPressed(false);
-                handler.removeCallbacks(menuButtonHoldRunnable);
-                menuButtonHeld = false;
-                menuButtonLongPressed = false;
-                return true;
-            default:
-                return true;
-            }
-        });
     }
 
     private void placeEscOverlay() {
@@ -447,21 +382,11 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
             return true;
         }
 
-        // TH15 style: Esc is only Esc. The dedicated Menu key (Android
-        // KEYCODE_MENU, like the corner ≡ button) opens the port menu after a
-        // 0.6 s hold; a short press does nothing.
+        // TH15 style: Esc is only Esc. A tap on the dedicated Menu key (Android
+        // KEYCODE_MENU, like the corner ≡ button) opens the port menu.
         if (keyCode == KeyEvent.KEYCODE_MENU) {
-            if (action == KeyEvent.ACTION_DOWN) {
-                if (event.getRepeatCount() == 0) {
-                    menuKeyHeld = true;
-                    menuKeyLongPressed = false;
-                    handler.removeCallbacks(menuKeyHoldRunnable);
-                    handler.postDelayed(menuKeyHoldRunnable, ESC_LONG_PRESS_MS);
-                }
-            } else if (action == KeyEvent.ACTION_UP) {
-                handler.removeCallbacks(menuKeyHoldRunnable);
-                menuKeyHeld = false;
-                menuKeyLongPressed = false;
+            if (action == KeyEvent.ACTION_UP && !portMenuOpen) {
+                openPortMenu();
             }
             return true;
         }

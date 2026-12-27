@@ -33,8 +33,6 @@ final class TouchControlsView extends FrameLayout {
         void touchSelectionChanged();
     }
 
-    private static final long MENU_LONG_PRESS_MS = 600;
-
     private static final int[] KEYCODES = {
         KeyEvent.KEYCODE_Z,
         KeyEvent.KEYCODE_X,
@@ -55,10 +53,6 @@ final class TouchControlsView extends FrameLayout {
     private int dragButton = -1;
     private float grabDx;
     private float grabDy;
-
-    private boolean menuHeld;
-    private boolean menuLongPressed;
-    private Runnable menuHold;
 
     TouchControlsView(Context context, TouchLayout layout, Host host) {
         super(context);
@@ -173,12 +167,6 @@ final class TouchControlsView extends FrameLayout {
                 buttons[i].setPressed(false);
             }
         }
-        if (menuHold != null) {
-            handler.removeCallbacks(menuHold);
-            menuHold = null;
-        }
-        menuHeld = false;
-        menuLongPressed = false;
         dragButton = -1;
     }
 
@@ -199,20 +187,8 @@ final class TouchControlsView extends FrameLayout {
                 return true;
             }
             if (index == TouchLayout.MENU) {
-                // The Menu button opens the port menu after a 0.6 s hold.
-                // A short tap does nothing (Esc is the separate Pause key).
-                menuHeld = true;
-                menuLongPressed = false;
-                if (menuHold != null) {
-                    handler.removeCallbacks(menuHold);
-                }
-                menuHold = () -> {
-                    if (menuHeld && !menuLongPressed) {
-                        menuLongPressed = true;
-                        host.touchOpenPortMenu();
-                    }
-                };
-                handler.postDelayed(menuHold, MENU_LONG_PRESS_MS);
+                // Menu is the dedicated port-menu key: a tap opens the menu.
+                host.touchOpenPortMenu();
             } else {
                 if (!keyDownState[index]) {
                     keyDownState[index] = true;
@@ -251,12 +227,6 @@ final class TouchControlsView extends FrameLayout {
                 return true;
             }
             if (index == TouchLayout.MENU) {
-                if (menuHold != null) {
-                    handler.removeCallbacks(menuHold);
-                    menuHold = null;
-                }
-                menuHeld = false;
-                menuLongPressed = false;
             } else if (keyDownState[index]) {
                 keyDownState[index] = false;
                 host.touchKeyUp(KEYCODES[index]);

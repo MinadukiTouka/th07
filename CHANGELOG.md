@@ -4,15 +4,14 @@
 
 - Android: TH08-style in-game **port menu**. The corner overlay now has TH15's
   pair of buttons: a thin transparent ≡ menu key and a round outlined Esc key,
-  same sizes/order/alignment as TH15. A 600 ms hold on ≡ (or on Android
-  KEYCODE_MENU) opens the port menu; Esc itself is only Esc (pause / back), and
-  a short ≡ tap does nothing. The game loop and audio engine are suspended while
-  the menu is open and resumed on close.
+  same sizes/order/alignment as TH15. A tap on ≡ (or Android KEYCODE_MENU)
+  opens the port menu; Esc itself is only Esc (pause / back). The game loop and
+  audio engine are suspended while the menu is open and resumed on close.
 - Android: optional **on-screen touch buttons** in the port menu (TH08-style
   touch overlay). The buttons are **OFF by default** and can only be switched on
   manually on the port menu's On-screen buttons page. Shot, Bomb, Focus, Skip,
-  Pause and Menu buttons are drawn over the game; Pause = Esc, Menu = 600 ms
-  hold opens the port menu. Their layout is customizable: drag to move, tap to
+  Pause and Menu buttons are drawn over the game; Pause = Esc, Menu tap opens the
+  port menu. Their layout is customizable: drag to move, tap to
   select, then resize / change opacity / hide or show, with restore defaults.
   Layout is saved in the port prefs. The port menu follows the launcher UI
   language (en / zh / ja).
