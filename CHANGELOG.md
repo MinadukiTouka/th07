@@ -85,7 +85,7 @@
   menu cancels held on-screen keys before hiding the touch view (no stuck key
   state); saved touch-button centres are clamped inside the screen after a
   resize; Esc cannot be taken over by another action in the physical remap.
-- Planned versionName 1.2.0 / versionCode 10200.
+- Released versionName 1.2.0 / versionCode 10200.
 
 ## 1.1.1 - 2026-12-23
 
