@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -439,7 +440,8 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         updateEscVisibility();
 
         portMenuOverlay = new FrameLayout(this);
-        portMenuOverlay.setBackgroundColor(0x99000000);
+        // TH08 portmenu.rs: Color32::from_black_alpha(150).
+        portMenuOverlay.setBackgroundColor(0x96000000);
         portMenuOverlay.setClickable(true);
         mLayout.addView(portMenuOverlay, new RelativeLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -509,29 +511,38 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         }
         portMenuOverlay.removeAllViews();
 
+        // Layout mirror of TH08 src/platform/portmenu.rs menu_ui():
+        //   heading -> add_space(4) -> weak paused label -> add_space(12) ->
+        //   strong "  Resume  " -> add_space(4) -> (touch_edit) -> add_space(4) ->
+        //   (hitboxes) -> add_space(4) -> small weak key hint -> add_space(8) ->
+        //   controller -> add_space(4) -> small weak version line.
+        // TH07 has two extra pages where touch_edit/hitboxes sit in TH08.
         LinearLayout content = newPanelContent();
-        content.addView(makeTitle(getString(R.string.port_menu_title), 22));
+        content.addView(makeTitle(getString(R.string.port_menu_title), 18f));
+        content.addView(spacer(pt(4)));
         content.addView(makeHint(getString(R.string.port_menu_paused)));
-        content.addView(spacer(dp(12)));
+        content.addView(spacer(pt(12)));
 
-        Button resume = makeButton(getString(R.string.port_menu_resume), true);
+        Button resume = makeButton("  " + getString(R.string.port_menu_resume) + "  ", true);
         resume.setOnClickListener(v -> closePortMenu());
         content.addView(resume);
-        content.addView(spacer(dp(4)));
+        content.addView(spacer(pt(4)));
 
         Button touch = makeButton(getString(R.string.port_menu_keys), false);
         touch.setOnClickListener(v -> showTouchScreen());
         content.addView(touch);
-        content.addView(spacer(dp(4)));
+        content.addView(spacer(pt(4)));
 
         Button physical = makeButton(getString(R.string.port_menu_physical), false);
         physical.setOnClickListener(v -> showPhysicalKeysScreen());
         content.addView(physical);
-        content.addView(spacer(dp(12)));
+        content.addView(spacer(pt(4)));
 
-        content.addView(makeHint(getString(R.string.port_menu_hint)));
-        content.addView(spacer(dp(4)));
-        content.addView(makeHint(getString(R.string.port_menu_version, versionName())));
+        content.addView(makeSmallWeak(getString(R.string.port_menu_key_back)));
+        content.addView(spacer(pt(8)));
+        content.addView(makeBody(controllerLabel()));
+        content.addView(spacer(pt(4)));
+        content.addView(makeSmallWeak(getString(R.string.port_menu_version, versionName())));
         addPortMenuPanel(content);
     }
 
@@ -826,14 +837,14 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
 
     private void addPortMenuPanel(LinearLayout content) {
         ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
+        scroll.setFillViewport(false);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(content, new ScrollView.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // egui::Area anchored CENTER_CENTER; Frame::popup wraps its content.
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-            dp(360), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
-        params.setMargins(dp(12), dp(14), dp(12), dp(14));
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         portMenuOverlay.addView(scroll, params);
     }
 
@@ -841,34 +852,67 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
-        content.setPadding(dp(20), dp(16), dp(20), dp(16));
+        // Frame::popup(...).inner_margin(Margin::same(16)) in egui points.
+        int pad = pt(16);
+        content.setPadding(pad, pad, pad, pad);
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.RECTANGLE);
-        background.setCornerRadius(dp(18));
-        background.setColor(0xF0181820);
-        background.setStroke(Math.max(1, dp(1)), 0x55FFFFFF);
+        background.setCornerRadius(Math.max(1, pt(6)));
+        background.setColor(0xFF1B1B1B);
+        background.setStroke(Math.max(1, pt(1)), 0xFF3C3C3C);
         content.setBackground(background);
         return content;
     }
 
-    private TextView makeTitle(String text, float sizeSp) {
+    /** egui zoom: window pixels per egui point (launcher.rs zoom()). */
+    private float zoom() {
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        return Math.max(0.5f, Math.min(metrics.widthPixels / 640f, metrics.heightPixels / 480f));
+    }
+
+    private int pt(float points) {
+        return Math.round(points * zoom());
+    }
+
+    /** ui.heading(...): proportional 18 pt, default text colour. */
+    private TextView makeTitle(String text, float sizePt) {
         TextView view = new TextView(this);
         view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
-        view.setTextColor(0xFFFFFFFF);
-        view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePt * zoom());
+        view.setTextColor(0xFFD4D4D4);
+        view.setTypeface(Typeface.DEFAULT);
         view.setGravity(Gravity.CENTER);
-        view.setPadding(dp(4), dp(4), dp(4), dp(4));
+        view.setPadding(0, 0, 0, 0);
         return view;
     }
 
+    /** RichText::new(...).weak(): body 14 pt, weak text colour. */
     private TextView makeHint(String text) {
         TextView view = new TextView(this);
         view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        view.setTextColor(0xFFB8B8C4);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, 14f * zoom());
+        view.setTextColor(0xFF8C8C8C);
         view.setGravity(Gravity.CENTER);
-        view.setPadding(dp(4), dp(3), dp(4), dp(3));
+        view.setPadding(0, pt(1), 0, pt(1));
+        view.setMaxWidth(pt(300));
+        return view;
+    }
+
+    /** ui.label(...): body 14 pt, normal text colour. */
+    private TextView makeBody(String text) {
+        TextView view = makeHint(text);
+        view.setTextColor(0xFFC8C8C8);
+        return view;
+    }
+
+    /** RichText::new(...).small().weak(): 9 pt, weak text colour. */
+    private TextView makeSmallWeak(String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, 9f * zoom());
+        view.setTextColor(0xFF8C8C8C);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(0, pt(1), 0, pt(1));
         return view;
     }
 
@@ -878,33 +922,55 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         return view;
     }
 
-    private Button makeButton(String text, boolean primary) {
+    /**
+     * egui dark inactive button: gray60 fill, 2 pt corner, 14 pt body text and
+     * wrap-content size. "strong" is RichText::strong() (bold Resume).
+     */
+    private Button makeButton(String text, boolean strong) {
         Button button = new Button(this);
         button.setText(text);
         button.setAllCaps(false);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-        button.setTextColor(primary ? 0xFF1B1117 : 0xFFFFFFFF);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_PX, 14f * zoom());
+        button.setTextColor(0xFFC8C8C8);
+        button.setTypeface(strong ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         button.setGravity(Gravity.CENTER);
-        button.setPadding(dp(12), dp(6), dp(12), dp(6));
-        button.setMinHeight(dp(42));
-        button.setMinimumHeight(dp(42));
+        button.setPadding(pt(6), pt(2), pt(6), pt(2));
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
 
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.RECTANGLE);
-        background.setCornerRadius(dp(12));
-        background.setColor(primary ? 0xFFE08AA8 : 0xFF3A3A46);
-        if (!primary) {
-            background.setStroke(Math.max(1, dp(1)), 0x33FFFFFF);
-        }
+        background.setCornerRadius(Math.max(1, pt(2)));
+        background.setColor(0xFF3C3C3C);
         button.setBackground(background);
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, dp(3), 0, dp(3));
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, pt(1), 0, pt(1));
         button.setLayoutParams(params);
         return button;
+    }
+
+    /** TH08 i18n "controller": "Controller: {name}" / no_controller "none". */
+    private String controllerLabel() {
+        String name = null;
+        try {
+            int[] ids = InputDevice.getDeviceIds();
+            for (int id : ids) {
+                InputDevice device = InputDevice.getDevice(id);
+                if (device != null
+                    && (device.getSources() & InputDevice.SOURCE_GAMEPAD)
+                        == InputDevice.SOURCE_GAMEPAD) {
+                    name = device.getName();
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return getString(R.string.port_menu_controller,
+            name != null ? name : getString(R.string.port_menu_no_controller));
     }
 
     private String versionName() {

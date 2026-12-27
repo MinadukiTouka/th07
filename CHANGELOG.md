@@ -7,6 +7,13 @@
   same sizes/order/alignment as TH15. A tap on ≡ (or Android KEYCODE_MENU)
   opens the port menu; Esc itself is only Esc (pause / back). The game loop and
   audio engine are suspended while the menu is open and resumed on close.
+- Android: port-menu main UI is now aligned item-for-item with TH08
+  `src/platform/portmenu.rs`: full-screen black alpha-150 dim, centered
+  `Frame::popup` (16 pt inner margin, dark window fill/border, 6 pt radius),
+  heading → 4 → weak paused → 12 → strong "  Resume  " → 4 → touch layout →
+  4 → (TH07 extra: physical keys) → 4 → small weak key-back hint → 8 →
+  Controller line → 4 → small weak version line; sizes use the TH08 zoom
+  (640x480 reference) and neutral egui dark buttons (no pink accent).
 - Android: optional **on-screen touch buttons** in the port menu (TH08-style
   touch overlay). The buttons are **OFF by default** and can only be switched on
   manually on the port menu's On-screen buttons page. Shot, Bomb, Focus, Skip,

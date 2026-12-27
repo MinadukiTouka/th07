@@ -58,11 +58,14 @@
     <string name="controls_help">Touch: drag to move and shoot; a second finger focuses.\nBomb: tap the black bar on your dominant-hand side (right side when right-handed).\nThe corner has a ≡ menu key and a round Esc key: tap ≡ to open the port menu; Esc pauses/goes back.\nTap during dialogue to advance.</string>
 
     <string name="port_menu_title">Port menu</string>
-    <string name="port_menu_paused">Game paused</string>
-    <string name="port_menu_resume">Resume game</string>
-    <string name="port_menu_keys">On-screen buttons</string>
+    <string name="port_menu_paused">the game is paused</string>
+    <string name="port_menu_resume">Resume</string>
+    <string name="port_menu_keys">Touch controls layout</string>
     <string name="port_menu_hint">Tap the ≡ menu key to open this menu · Back closes it</string>
-    <string name="port_menu_version">TH07 Android port v%1$s</string>
+    <string name="port_menu_version">%1$s</string>
+    <string name="port_menu_key_back">Back</string>
+    <string name="port_menu_controller">Controller: %1$s</string>
+    <string name="port_menu_no_controller">none</string>
     <string name="port_keys_title">On-screen buttons</string>
     <string name="port_keys_hint">Touch buttons drawn on screen. They are off by default; turn them on here.</string>
     <string name="port_keys_back">Back</string>

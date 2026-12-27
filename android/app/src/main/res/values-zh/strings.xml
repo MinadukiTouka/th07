@@ -59,10 +59,13 @@
 
     <string name="port_menu_title">移植菜单</string>
     <string name="port_menu_paused">游戏已暂停</string>
-    <string name="port_menu_resume">继续游戏</string>
-    <string name="port_menu_keys">触屏按键</string>
+    <string name="port_menu_resume">继续</string>
+    <string name="port_menu_keys">触控按钮布局</string>
     <string name="port_menu_hint">点按 ≡ 菜单键打开本菜单 · 返回键关闭</string>
-    <string name="port_menu_version">TH07 Android 移植版 v%1$s</string>
+    <string name="port_menu_version">%1$s</string>
+    <string name="port_menu_key_back">「返回」按钮</string>
+    <string name="port_menu_controller">控制器：%1$s</string>
+    <string name="port_menu_no_controller">无</string>
     <string name="port_keys_title">触屏按键</string>
     <string name="port_keys_hint">在屏幕上显示的触屏按键。默认关闭，只能在这里手动打开。</string>
     <string name="port_keys_back">返回</string>
