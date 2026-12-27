@@ -33,7 +33,7 @@ final class TouchControlsView extends FrameLayout {
         void touchSelectionChanged();
     }
 
-    private static final long PAUSE_LONG_PRESS_MS = 600;
+    private static final long MENU_LONG_PRESS_MS = 600;
 
     private static final int[] KEYCODES = {
         KeyEvent.KEYCODE_Z,
@@ -56,9 +56,9 @@ final class TouchControlsView extends FrameLayout {
     private float grabDx;
     private float grabDy;
 
-    private boolean pauseHeld;
-    private boolean pauseLongPressed;
-    private Runnable pauseHold;
+    private boolean menuHeld;
+    private boolean menuLongPressed;
+    private Runnable menuHold;
 
     TouchControlsView(Context context, TouchLayout layout, Host host) {
         super(context);
@@ -173,12 +173,12 @@ final class TouchControlsView extends FrameLayout {
                 buttons[i].setPressed(false);
             }
         }
-        if (pauseHold != null) {
-            handler.removeCallbacks(pauseHold);
-            pauseHold = null;
+        if (menuHold != null) {
+            handler.removeCallbacks(menuHold);
+            menuHold = null;
         }
-        pauseHeld = false;
-        pauseLongPressed = false;
+        menuHeld = false;
+        menuLongPressed = false;
         dragButton = -1;
     }
 
@@ -199,20 +199,20 @@ final class TouchControlsView extends FrameLayout {
                 return true;
             }
             if (index == TouchLayout.MENU) {
-                host.touchOpenPortMenu();
-            } else if (index == TouchLayout.PAUSE) {
-                pauseHeld = true;
-                pauseLongPressed = false;
-                if (pauseHold != null) {
-                    handler.removeCallbacks(pauseHold);
+                // The Menu button opens the port menu after a 0.6 s hold.
+                // A short tap does nothing (Esc is the separate Pause key).
+                menuHeld = true;
+                menuLongPressed = false;
+                if (menuHold != null) {
+                    handler.removeCallbacks(menuHold);
                 }
-                pauseHold = () -> {
-                    if (pauseHeld && !pauseLongPressed) {
-                        pauseLongPressed = true;
+                menuHold = () -> {
+                    if (menuHeld && !menuLongPressed) {
+                        menuLongPressed = true;
                         host.touchOpenPortMenu();
                     }
                 };
-                handler.postDelayed(pauseHold, PAUSE_LONG_PRESS_MS);
+                handler.postDelayed(menuHold, MENU_LONG_PRESS_MS);
             } else {
                 if (!keyDownState[index]) {
                     keyDownState[index] = true;
@@ -250,18 +250,14 @@ final class TouchControlsView extends FrameLayout {
                 refresh();
                 return true;
             }
-            if (index == TouchLayout.PAUSE) {
-                if (pauseHold != null) {
-                    handler.removeCallbacks(pauseHold);
-                    pauseHold = null;
+            if (index == TouchLayout.MENU) {
+                if (menuHold != null) {
+                    handler.removeCallbacks(menuHold);
+                    menuHold = null;
                 }
-                boolean wasLong = pauseLongPressed;
-                pauseHeld = false;
-                pauseLongPressed = false;
-                if (action == MotionEvent.ACTION_UP && !wasLong) {
-                    host.touchTapEsc();
-                }
-            } else if (index != TouchLayout.MENU && keyDownState[index]) {
+                menuHeld = false;
+                menuLongPressed = false;
+            } else if (keyDownState[index]) {
                 keyDownState[index] = false;
                 host.touchKeyUp(KEYCODES[index]);
             }

@@ -47,15 +47,18 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     private static native void nativeSetPortMenu(boolean open);
 
     private Button escButton;
+    private Button escMenuButton;
+    private LinearLayout escOverlay;
     private Handler handler;
 
-    // Long-press detection for the round button and for a physical Esc key.
-    private Runnable escButtonHoldRunnable;
-    private Runnable escKeyHoldRunnable;
-    private boolean escButtonHeld;
-    private boolean escButtonLongPressed;
-    private boolean escKeyHeld;
-    private boolean escKeyMenuOpened;
+    // Long-press detection (600 ms) for the dedicated menu key (TH15 corner ≡ /
+    // KEYCODE_MENU). Esc itself is a plain Esc key.
+    private Runnable menuButtonHoldRunnable;
+    private Runnable menuKeyHoldRunnable;
+    private boolean menuButtonHeld;
+    private boolean menuButtonLongPressed;
+    private boolean menuKeyHeld;
+    private boolean menuKeyLongPressed;
 
     // Port menu overlay (views added on top of SDLActivity's mLayout).
     private FrameLayout portMenuOverlay;
@@ -102,15 +105,15 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         touchButtonsEnabled = getSharedPreferences(PREFS, MODE_PRIVATE)
             .getBoolean(KEY_TOUCH_BUTTONS, false);
         keyMap = new PortKeyMap(this);
-        escButtonHoldRunnable = () -> {
-            if (escButtonHeld && !portMenuOpen) {
-                escButtonLongPressed = true;
+        menuButtonHoldRunnable = () -> {
+            if (menuButtonHeld && !portMenuOpen) {
+                menuButtonLongPressed = true;
                 openPortMenu();
             }
         };
-        escKeyHoldRunnable = () -> {
-            if (escKeyHeld && !portMenuOpen) {
-                escKeyMenuOpened = true;
+        menuKeyHoldRunnable = () -> {
+            if (menuKeyHeld && !portMenuOpen) {
+                menuKeyLongPressed = true;
                 openPortMenu();
             }
         };
@@ -164,13 +167,13 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
 
     private void cancelEscTimers() {
         if (handler != null) {
-            if (escButtonHoldRunnable != null) handler.removeCallbacks(escButtonHoldRunnable);
-            if (escKeyHoldRunnable != null) handler.removeCallbacks(escKeyHoldRunnable);
+            if (menuButtonHoldRunnable != null) handler.removeCallbacks(menuButtonHoldRunnable);
+            if (menuKeyHoldRunnable != null) handler.removeCallbacks(menuKeyHoldRunnable);
         }
-        escButtonHeld = false;
-        escButtonLongPressed = false;
-        escKeyHeld = false;
-        escKeyMenuOpened = false;
+        menuButtonHeld = false;
+        menuButtonLongPressed = false;
+        menuKeyHeld = false;
+        menuKeyLongPressed = false;
     }
 
     private boolean isLeftHanded() {
@@ -178,91 +181,141 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         return prefs.getBoolean(KEY_LEFT_HANDED, false);
     }
 
-    // ------------------------------------------------------------- Esc button
+    // ----------------------------------- Esc + menu corner (TH15 lookup/style)
 
     private void addEscOverlay() {
         if (mLayout == null) {
             return;
         }
-        escButton = new Button(this);
-        escButton.setText("Esc");
-        escButton.setAllCaps(false);
-        escButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        escButton.setTextColor(0xE6FFFFFF);
-        escButton.setGravity(Gravity.CENTER);
-        escButton.setPadding(0, 0, 0, 0);
-        escButton.setMinWidth(0);
-        escButton.setMinimumWidth(0);
-        escButton.setMinHeight(0);
-        escButton.setMinimumHeight(0);
-        escButton.setAlpha(0.65f);
+        // TH15's horizontal pair, same order: thin ≡ menu key on the left,
+        // round outlined "Esc" on its right. The pair is aligned to the
+        // dominant-hand corner (right-handed: top-left, left-handed: top-right).
+        escOverlay = new LinearLayout(this);
+        escOverlay.setOrientation(LinearLayout.HORIZONTAL);
 
+        escMenuButton = makeCornerMenuButton();
+        escButton = makeCornerEscButton();
+        bindCornerMenuButton(escMenuButton);
+        escButton.setOnClickListener(v -> {
+            if (!portMenuOpen) {
+                tapEsc();
+            }
+        });
+        escOverlay.addView(escMenuButton);
+        escOverlay.addView(escButton);
+
+        mLayout.addView(escOverlay, overlayParams());
+        updateEscVisibility();
+    }
+
+    /** TH15's thin ≡ menu button: transparent, 44x40 dp, 16 sp, alpha 0.55. */
+    private Button makeCornerMenuButton() {
+        Button b = new Button(this);
+        b.setText("\u2261");
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        b.setTextColor(0xCCFFFFFF);
+        b.setBackgroundColor(0x00000000);
+        b.setAlpha(0.55f);
+        b.setPadding(dp(10), 0, dp(10), 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(40));
+        lp.rightMargin = dp(2);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    /** TH15's round outlined Esc: 56 dp, 12 sp, 0x40000000 fill, 2 dp rim. */
+    private Button makeCornerEscButton() {
+        Button b = new Button(this);
+        b.setText("Esc");
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        b.setTextColor(0xE6FFFFFF);
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(0x40000000);
         circle.setStroke(Math.max(1, dp(2)), 0xCCFFFFFF);
-        escButton.setBackground(circle);
+        b.setBackground(circle);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setGravity(Gravity.CENTER);
+        int size = dp(56);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+        lp.leftMargin = dp(4);
+        b.setLayoutParams(lp);
+        return b;
+    }
 
-        escButton.setOnTouchListener((v, event) -> {
+    /**
+     * Hold the ≡ menu button for 600 ms to open the port menu. A short tap on
+     * the menu button does nothing; Esc is only Esc.
+     */
+    private void bindCornerMenuButton(Button b) {
+        b.setOnTouchListener((v, event) -> {
             switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 v.setPressed(true);
-                escButtonHeld = true;
-                escButtonLongPressed = false;
-                handler.removeCallbacks(escButtonHoldRunnable);
-                handler.postDelayed(escButtonHoldRunnable, ESC_LONG_PRESS_MS);
+                menuButtonHeld = true;
+                menuButtonLongPressed = false;
+                handler.removeCallbacks(menuButtonHoldRunnable);
+                handler.postDelayed(menuButtonHoldRunnable, ESC_LONG_PRESS_MS);
                 return true;
             case MotionEvent.ACTION_UP:
                 v.setPressed(false);
-                handler.removeCallbacks(escButtonHoldRunnable);
-                escButtonHeld = false;
-                if (!escButtonLongPressed) {
-                    tapEsc();
-                }
-                escButtonLongPressed = false;
+                handler.removeCallbacks(menuButtonHoldRunnable);
+                menuButtonHeld = false;
+                menuButtonLongPressed = false;
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 v.setPressed(false);
-                handler.removeCallbacks(escButtonHoldRunnable);
-                escButtonHeld = false;
-                escButtonLongPressed = false;
+                handler.removeCallbacks(menuButtonHoldRunnable);
+                menuButtonHeld = false;
+                menuButtonLongPressed = false;
                 return true;
             default:
                 return true;
             }
         });
-        mLayout.addView(escButton, overlayParams());
-        updateEscVisibility();
     }
 
     private void placeEscOverlay() {
-        if (escButton == null) {
+        if (escOverlay == null) {
             return;
         }
-        escButton.setLayoutParams(overlayParams());
-        updateEscVisibility();
-        if (portMenuOpen) {
-            if (portMenuOverlay != null) portMenuOverlay.bringToFront();
-        } else if (touchControls != null && touchButtonsEnabled) {
+        escOverlay.setLayoutParams(overlayParams());
+        if (!portMenuOpen && touchControls != null && touchButtonsEnabled) {
             touchControls.bringToFront();
+        }
+        updateEscVisibility();
+        if (portMenuOpen && portMenuOverlay != null) {
+            portMenuOverlay.bringToFront();
         }
     }
 
     private void updateEscVisibility() {
-        if (escButton == null) {
+        if (escOverlay == null) {
             return;
         }
-        boolean visible = !portMenuOpen && !touchButtonsEnabled;
-        escButton.setVisibility(visible ? View.VISIBLE : View.GONE);
+        boolean visible = !portMenuOpen;
+        escOverlay.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (visible) {
-            escButton.bringToFront();
+            escOverlay.bringToFront();
         }
     }
 
     private RelativeLayout.LayoutParams overlayParams() {
-        int size = dp(52);
-        int margin = dp(8);
-        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(size, size);
+        // TH15: margin 6 dp, wrap_content pair, aligned to the same side as the
+        // handedness setting (right-handed left / left-handed right).
+        int margin = dp(6);
+        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         params.addRule(isLeftHanded()
             ? RelativeLayout.ALIGN_PARENT_RIGHT : RelativeLayout.ALIGN_PARENT_LEFT);
@@ -394,21 +447,27 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
             return true;
         }
 
-        // In play: short Esc = pause (sent on release), long Esc = port menu.
-        if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+        // TH15 style: Esc is only Esc. The dedicated Menu key (Android
+        // KEYCODE_MENU, like the corner ≡ button) opens the port menu after a
+        // 0.6 s hold; a short press does nothing.
+        if (keyCode == KeyEvent.KEYCODE_MENU) {
             if (action == KeyEvent.ACTION_DOWN) {
                 if (event.getRepeatCount() == 0) {
-                    escKeyHeld = true;
-                    escKeyMenuOpened = false;
-                    handler.removeCallbacks(escKeyHoldRunnable);
-                    handler.postDelayed(escKeyHoldRunnable, ESC_LONG_PRESS_MS);
+                    menuKeyHeld = true;
+                    menuKeyLongPressed = false;
+                    handler.removeCallbacks(menuKeyHoldRunnable);
+                    handler.postDelayed(menuKeyHoldRunnable, ESC_LONG_PRESS_MS);
                 }
             } else if (action == KeyEvent.ACTION_UP) {
-                handler.removeCallbacks(escKeyHoldRunnable);
-                boolean opened = escKeyMenuOpened;
-                escKeyHeld = false;
-                escKeyMenuOpened = false;
-                if (!opened) tapEsc();
+                handler.removeCallbacks(menuKeyHoldRunnable);
+                menuKeyHeld = false;
+                menuKeyLongPressed = false;
+            }
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                tapEsc();
             }
             return true;
         }

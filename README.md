@@ -143,16 +143,18 @@ On the menu, swipe in any direction in order to move the select cursor around, t
 During gameplay, drag to move (1:1 with your finger) and keep dragging to
 shoot; hold a second finger to focus. Bomb by tapping the black bar on your
 dominant-hand side (right side by default); pause and go back with the round Esc
-button in the top corner of that hand, or with four fingers. The start screen
+button in the top corner of that hand (next to a thin ≡ menu key), or with four
+fingers. The start screen
 can flip the handedness and enable cheat movement (1:1 drag without the focus
 speed limit). Tap during dialogue to advance.
 
-Long-press the round Esc button (600 ms) — or a physical Esc key — to open the
-port menu (as in the TH08 port). The game is held and its audio paused while the
-menu is open. The menu's On-screen buttons page turns on an optional TH08-style
-touch overlay (OFF by default): Shoot, Bomb, Focus, Skip, Pause and Menu buttons
-drawn on the screen. Pause tap sends Esc and its long-press opens the port menu;
-Menu opens the port menu directly. Customize layout there by dragging a button,
+Hold the ≡ menu key (600 ms; Android KEYCODE_MENU also works) to open the port
+menu. The corner Esc + ≡ pair uses TH15's style and relative position; Esc only
+sends Esc, and a short ≡ tap does nothing. The game is held and its audio
+paused while the menu is open. The menu's On-screen buttons page turns on an
+optional TH08-style touch overlay (OFF by default): Shoot, Bomb, Focus, Skip,
+Pause and Menu buttons drawn on the screen. Pause sends Esc; holding Menu for
+600 ms opens the port menu. Customize layout there by dragging a button,
 then resizing, changing its opacity or hiding/showing it; defaults can be
 restored and everything is saved. Short Esc still pauses/goes back as usual.
 
