@@ -5,6 +5,10 @@ import android.content.SharedPreferences;
 
 /**
  * Layout of the optional on-screen touch buttons (TH08-style touch overlay).
+ * Only the four action buttons are customizable: Shot (label "Z", sends Z),
+ * Bomb (label "B", sends X), Focus (label "Shift", sends Shift) and Skip
+ * (sends Ctrl). Pause and the port menu always use the fixed corner Esc / ≡
+ * pair, which is not part of this overlay and cannot be moved or customized.
  *
  * Everything is stored in the port prefs. The overlay itself is OFF by default
  * and can only be switched on from the in-game port menu; see
@@ -18,28 +22,25 @@ final class TouchLayout {
     static final int BOMB = 1;
     static final int FOCUS = 2;
     static final int SKIP = 3;
-    static final int PAUSE = 4;
-    static final int MENU = 5;
-    static final int COUNT = 6;
+    static final int COUNT = 4;
 
     private static final String PREFIX = "touch_btn_";
-    private static final String[] NAMES = {"shot", "bomb", "focus", "skip", "pause", "menu"};
+    private static final String[] NAMES = {"shot", "bomb", "focus", "skip"};
 
     static final int[] LABEL_RES = {
         R.string.touch_ctl_shot,
         R.string.touch_ctl_bomb,
         R.string.touch_ctl_focus,
-        R.string.touch_ctl_skip,
-        R.string.touch_ctl_pause,
-        R.string.touch_ctl_menu
+        R.string.touch_ctl_skip
     };
 
     // TH08-like default positions (fractions of the window). Right-handed
-    // layout: action buttons in the right black bar / right edge, Esc and Menu
-    // at the top-left. For left-handed players the defaults are mirrored.
-    private static final float[] DEFAULT_X = {0.86f, 0.93f, 0.78f, 0.93f, 0.07f, 0.07f};
-    private static final float[] DEFAULT_Y = {0.76f, 0.55f, 0.88f, 0.20f, 0.12f, 0.28f};
-    private static final int[] DEFAULT_SIZE_DP = {64, 52, 56, 44, 48, 44};
+    // layout: action buttons in the right black bar / right edge. For
+    // left-handed players the defaults are mirrored. Pause/menu live on the
+    // fixed corner Esc / ≡ pair.
+    private static final float[] DEFAULT_X = {0.86f, 0.93f, 0.78f, 0.93f};
+    private static final float[] DEFAULT_Y = {0.76f, 0.55f, 0.88f, 0.20f};
+    private static final int[] DEFAULT_SIZE_DP = {64, 52, 56, 44};
 
     static final float DEFAULT_OPACITY = 0.55f;
     static final float MIN_OPACITY = 0.15f;
@@ -67,9 +68,6 @@ final class TouchLayout {
                 prefs.getFloat(PREFIX + NAMES[i] + "_opacity", DEFAULT_OPACITY));
             visible[i] = prefs.getBoolean(PREFIX + NAMES[i] + "_visible", true);
         }
-        // The Menu button is the way back into the port menu (where the touch
-        // buttons can be switched off or reset), so never hide it.
-        visible[MENU] = true;
     }
 
     private float defaultX(int index) {

@@ -337,18 +337,6 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
     }
 
     @Override
-    public void touchOpenPortMenu() {
-        if (!portMenuOpen) {
-            openPortMenu();
-        }
-    }
-
-    @Override
-    public void touchTapEsc() {
-        tapEsc();
-    }
-
-    @Override
     public void touchSelectionChanged() {
         updateTouchEditorLabel();
     }
@@ -717,9 +705,6 @@ public class PerfectCherryBlossom extends SDLActivity implements TouchControlsVi
         }
         touchEditSelection.setText(getString(R.string.port_touch_selected, name));
         if (touchEditHideButton != null) {
-            boolean canHide = selected != TouchLayout.MENU;
-            touchEditHideButton.setEnabled(canHide);
-            touchEditHideButton.setAlpha(canHide ? 1.0f : 0.4f);
             touchEditHideButton.setText(touchControls.selectedVisible()
                 ? R.string.port_touch_hide : R.string.port_touch_show);
         }

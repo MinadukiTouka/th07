@@ -96,12 +96,10 @@
     <string name="port_touch_opacity_up">更清晰</string>
     <string name="port_touch_selected">当前：%1$s</string>
     <string name="port_touch_hidden">已隐藏</string>
-    <string name="touch_ctl_shot">射击</string>
-    <string name="touch_ctl_bomb">炸弹</string>
-    <string name="touch_ctl_focus">低速</string>
+    <string name="touch_ctl_shot">Z</string>
+    <string name="touch_ctl_bomb">B</string>
+    <string name="touch_ctl_focus">Shift</string>
     <string name="touch_ctl_skip">跳过</string>
-    <string name="touch_ctl_pause">暂停</string>
-    <string name="touch_ctl_menu">菜单</string>
     <string name="port_menu_physical">实体按键</string>
     <string name="port_physical_title">实体按键设置</string>
     <string name="port_physical_hint">点选一项，然后按下键盘或手柄上的按键即可绑定。</string>

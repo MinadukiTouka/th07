@@ -152,9 +152,11 @@ Tap the ≡ menu key (Android KEYCODE_MENU also works) to open the port menu.
 The corner Esc + ≡ pair uses TH15's style and relative position; Esc only sends
 Esc. The game is held and its audio paused while the menu is open. The menu's
 On-screen buttons page turns on an
-optional TH08-style touch overlay (OFF by default): Shoot, Bomb, Focus, Skip,
-Pause and Menu buttons drawn on the screen. Pause sends Esc; tapping Menu opens
-the port menu. Customize layout there by dragging a button,
+optional TH08-style touch overlay (OFF by default): four action buttons drawn on
+the screen, labelled Z (Shot), B (Bomb), Shift (Focus) and Skip. The labels are
+key names; the internal mapping is unchanged (Z / X / Shift / Ctrl). Pause and
+Menu are not in the overlay: use the fixed corner Esc + ≡ pair (not movable or
+customizable). Customize layout there by dragging a button,
 then resizing, changing its opacity or hiding/showing it; defaults can be
 restored and everything is saved. Short Esc still pauses/goes back as usual.
 

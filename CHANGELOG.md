@@ -16,9 +16,13 @@
   (640x480 reference) and neutral egui dark buttons (no pink accent).
 - Android: optional **on-screen touch buttons** in the port menu (TH08-style
   touch overlay). The buttons are **OFF by default** and can only be switched on
-  manually on the port menu's On-screen buttons page. Shot, Bomb, Focus, Skip,
-  Pause and Menu buttons are drawn over the game; Pause = Esc, Menu tap opens the
-  port menu. Their layout is customizable: drag to move, tap to
+  manually on the port menu's On-screen buttons page. Four action buttons are
+  drawn over the game with key-name labels: "Z" (Shot, sends Z), "B" (Bomb,
+  sends X), "Shift" (Focus, sends Shift) and Skip (sends Ctrl). The displayed
+  labels changed but the internal key mapping is unchanged. Pause and Menu are
+  not part of the overlay or its editor: pause/back and the port menu always use
+  the fixed corner Esc + ≡ pair, which cannot be moved or customized.
+  The buttons' layout is customizable: drag to move, tap to
   select, then resize / change opacity / hide or show, with restore defaults.
   Layout is saved in the port prefs. The port menu follows the launcher UI
   language (en / zh / ja).

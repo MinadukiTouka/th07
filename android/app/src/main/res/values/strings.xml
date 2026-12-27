@@ -96,12 +96,10 @@
     <string name="port_touch_opacity_up">More opaque</string>
     <string name="port_touch_selected">Selected: %1$s</string>
     <string name="port_touch_hidden">hidden</string>
-    <string name="touch_ctl_shot">Shoot</string>
-    <string name="touch_ctl_bomb">Bomb</string>
-    <string name="touch_ctl_focus">Focus</string>
+    <string name="touch_ctl_shot">Z</string>
+    <string name="touch_ctl_bomb">B</string>
+    <string name="touch_ctl_focus">Shift</string>
     <string name="touch_ctl_skip">Skip</string>
-    <string name="touch_ctl_pause">Pause</string>
-    <string name="touch_ctl_menu">Menu</string>
     <string name="port_menu_physical">Physical keys</string>
     <string name="port_physical_title">Physical button mapping</string>
     <string name="port_physical_hint">Tap an action, then press a keyboard key or controller button.</string>

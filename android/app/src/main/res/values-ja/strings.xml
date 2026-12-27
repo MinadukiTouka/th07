@@ -96,12 +96,10 @@
     <string name="port_touch_opacity_up">濃くする</string>
     <string name="port_touch_selected">選択中：%1$s</string>
     <string name="port_touch_hidden">非表示</string>
-    <string name="touch_ctl_shot">射撃</string>
-    <string name="touch_ctl_bomb">ボム</string>
-    <string name="touch_ctl_focus">低速</string>
+    <string name="touch_ctl_shot">Z</string>
+    <string name="touch_ctl_bomb">B</string>
+    <string name="touch_ctl_focus">Shift</string>
     <string name="touch_ctl_skip">スキップ</string>
-    <string name="touch_ctl_pause">ポーズ</string>
-    <string name="touch_ctl_menu">メニュー</string>
     <string name="port_menu_physical">物理ボタン</string>
     <string name="port_physical_title">物理ボタン設定</string>
     <string name="port_physical_hint">項目をタップしてから、キーボードのキーかコントローラーのボタンを押してください。</string>

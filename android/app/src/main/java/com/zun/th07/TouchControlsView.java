@@ -17,9 +17,10 @@ import android.widget.TextView;
  * TH08-style optional on-screen touch buttons.
  *
  * The view is added above the SDL surface (below the port menu overlay). Its
- * buttons stand in for physical keys: Shot = Z, Bomb = X, Focus = Shift, Skip =
- * Ctrl, Pause = Esc (tap), Menu opens the port menu directly. Pause long-press
- * (600 ms) also opens the port menu.
+ * four buttons stand in for physical keys: Shot = Z, Bomb = X, Focus = Shift,
+ * Skip = Ctrl. The displayed labels of the first three are the key names
+ * "Z" / "B" / "Shift" (Bomb still sends X). Pause and the port menu are not
+ * part of this overlay; they always use the fixed corner Esc / ≡ pair.
  *
  * In edit mode (entered from the port menu) buttons only move/select; drag
  * changes the centre, the editor bar changes size/opacity/visibility.
@@ -28,8 +29,6 @@ final class TouchControlsView extends FrameLayout {
     interface Host {
         void touchKeyDown(int keyCode);
         void touchKeyUp(int keyCode);
-        void touchOpenPortMenu();
-        void touchTapEsc();
         void touchSelectionChanged();
     }
 
@@ -37,9 +36,7 @@ final class TouchControlsView extends FrameLayout {
         KeyEvent.KEYCODE_Z,
         KeyEvent.KEYCODE_X,
         KeyEvent.KEYCODE_SHIFT_LEFT,
-        KeyEvent.KEYCODE_CTRL_LEFT,
-        KeyEvent.KEYCODE_ESCAPE,
-        0
+        KeyEvent.KEYCODE_CTRL_LEFT
     };
 
     private final TouchLayout layout;
@@ -131,9 +128,6 @@ final class TouchControlsView extends FrameLayout {
     }
 
     void toggleSelectedVisibility() {
-        if (selected == TouchLayout.MENU) {
-            return;
-        }
         layout.visible[selected] = !layout.visible[selected];
         layout.save();
         refresh();
@@ -186,14 +180,9 @@ final class TouchControlsView extends FrameLayout {
                 host.touchSelectionChanged();
                 return true;
             }
-            if (index == TouchLayout.MENU) {
-                // Menu is the dedicated port-menu key: a tap opens the menu.
-                host.touchOpenPortMenu();
-            } else {
-                if (!keyDownState[index]) {
-                    keyDownState[index] = true;
-                    host.touchKeyDown(KEYCODES[index]);
-                }
+            if (!keyDownState[index]) {
+                keyDownState[index] = true;
+                host.touchKeyDown(KEYCODES[index]);
             }
             return true;
 
@@ -226,8 +215,7 @@ final class TouchControlsView extends FrameLayout {
                 refresh();
                 return true;
             }
-            if (index == TouchLayout.MENU) {
-            } else if (keyDownState[index]) {
+            if (keyDownState[index]) {
                 keyDownState[index] = false;
                 host.touchKeyUp(KEYCODES[index]);
             }
